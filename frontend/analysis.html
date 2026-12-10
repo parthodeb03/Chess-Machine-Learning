@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Game Analysis · Adaptive Chess Intelligence</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/analysis.css">
+</head>
+<body data-page="analysis">
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar"></aside>
+    <main class="main">
+      <header class="topbar" id="topbar"></header>
+      <div class="page-content">
+        <div class="analysis-page-grid">
+          <aside class="panel analysis-games-panel">
+            <span class="eyebrow">Archive</span>
+            <h3>Analyzed games</h3>
+            <div class="analysis-game-list" id="analysis-game-list">
+              <div class="skeleton skeleton-card"></div>
+            </div>
+          </aside>
+          <section id="analysis-detail" class="analysis-detail">
+            <div class="panel analysis-main-panel">
+              <div class="skeleton skeleton-card" style="height:160px"></div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </main>
+  </div>
+  <script type="module" src="js/analysis.js"></script>
+</body>
+</html>

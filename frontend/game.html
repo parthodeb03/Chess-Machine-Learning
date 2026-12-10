@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Play Chess · Adaptive Chess Intelligence</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/chessboard.css">
+  <link rel="stylesheet" href="css/analysis.css">
+</head>
+<body data-page="play">
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar"></aside>
+    <main class="main">
+      <header class="topbar" id="topbar"></header>
+      <div class="page-content game-page">
+        <div class="game-page-head">
+          <div class="game-heading">
+            <span class="eyebrow">Live game</span>
+            <h2 id="game-heading">Adaptive match</h2>
+            <p id="game-subheading">Loading position…</p>
+          </div>
+          <div class="game-head-actions">
+            <span class="pill pill-gold" id="level-pill">Level 1</span>
+            <span class="pill" id="turn-pill"><i class="status-dot"></i> White to move</span>
+            <button class="icon-btn" id="flip-board" type="button" title="Flip board" aria-label="Flip board">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M7 7h11l-3-3M17 17H6l3 3"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="game-layout">
+          <section class="panel board-panel">
+            <div class="player-strip player-ai">
+              <div class="player-identity">
+                <span class="player-avatar ai">♞</span>
+                <div><strong>Adaptive AI</strong><small id="ai-algorithm">Decision Tree policy</small></div>
+              </div>
+              <div class="captured-row" id="ai-captured" aria-label="Pieces captured by AI"></div>
+              <span class="thinking-pill" id="thinking-pill" hidden><i></i> Thinking</span>
+            </div>
+
+            <div class="board-stage">
+              <div class="eval-bar" id="eval-bar" aria-label="Evaluation bar">
+                <div class="eval-fill" id="eval-fill"></div>
+                <span class="eval-label" id="eval-label">0.0</span>
+              </div>
+              <div id="game-board"></div>
+            </div>
+
+            <div class="player-strip player-human">
+              <div class="player-identity">
+                <span class="player-avatar human" id="human-avatar">Y</span>
+                <div><strong id="human-name">You</strong><small>White · player</small></div>
+              </div>
+              <div class="captured-row" id="player-captured" aria-label="Pieces captured by player"></div>
+            </div>
+
+            <div class="game-controls">
+              <button class="btn btn-outline btn-sm" id="undo-btn" type="button" disabled>↶ Undo</button>
+              <button class="btn btn-outline btn-sm" id="redo-btn" type="button" disabled>↷ Redo</button>
+              <button class="btn btn-outline btn-sm" id="restart-btn" type="button">↺ Restart</button>
+              <span class="control-spacer"></span>
+              <button class="btn btn-ghost btn-sm" id="pgn-btn" type="button">Export PGN</button>
+              <a class="btn btn-gold btn-sm" href="levels.html">Change level</a>
+            </div>
+          </section>
+
+          <aside class="game-side">
+            <section class="panel analysis-primary">
+              <div class="analysis-head">
+                <div><span class="eyebrow">Position outlook</span><h3>Win probability</h3></div>
+                <span class="pill" id="confidence-pill">estimate</span>
+              </div>
+              <div class="wdl-numbers">
+                <div><span class="wdl-dot white"></span><small>White</small><strong id="white-prob">–</strong></div>
+                <div><span class="wdl-dot draw"></span><small>Draw</small><strong id="draw-prob">–</strong></div>
+                <div><span class="wdl-dot black"></span><small>Black</small><strong id="black-prob">–</strong></div>
+              </div>
+              <div class="wdl-bar" id="wdl-bar"><span class="wdl-white"></span><span class="wdl-draw"></span><span class="wdl-black"></span></div>
+              <div class="player-prob">
+                <span id="player-prob-text">Your estimated win probability —</span>
+                <strong id="eval-number">0.00</strong>
+              </div>
+              <div class="eval-chart" id="eval-chart">
+                <svg viewBox="0 0 300 54" preserveAspectRatio="none" aria-label="Evaluation history"></svg>
+              </div>
+              <p class="estimate-note">Heuristic WDL estimate from search evaluation. Not a calibrated outcome model.</p>
+            </section>
+
+            <section class="panel analysis-last">
+              <div class="analysis-head compact">
+                <div><span class="eyebrow">Coach</span><h3>Last move</h3></div>
+                <span id="last-quality" class="quality-badge q-unclassified">Awaiting</span>
+              </div>
+              <p id="move-explanation" class="explanation-text">Make a move to receive engine-graded feedback and the stronger continuation.</p>
+              <div class="candidate-block">
+                <div class="candidate-head"><span>Suggested continuations</span><small id="candidate-source">policy + search</small></div>
+                <div id="candidate-list" class="candidate-list"><span class="hint">Calculating…</span></div>
+              </div>
+              <div class="thinking-line" id="thinking-line" hidden><span class="spinner"></span> AI is calculating a reply…</div>
+            </section>
+
+            <section class="panel moves-panel">
+              <div class="analysis-head compact">
+                <div><span class="eyebrow">Scoresheet</span><h3>Move history</h3></div>
+                <span class="hint" id="move-count">0 moves</span>
+              </div>
+              <div class="move-table-head"><span>#</span><span>White</span><span>Black</span><span>Eval</span></div>
+              <div class="move-list" id="move-list">
+                <div class="empty-state compact"><span class="empty-icon">♟</span><p>The game begins here.</p></div>
+              </div>
+            </section>
+
+            <section class="panel level-detail">
+              <div class="level-detail-top">
+                <span class="level-number" id="level-number">1</span>
+                <div><strong id="level-title">First Steps</strong><small id="level-description">Decision Tree policy</small></div>
+                <a href="levels.html" class="section-link">Info</a>
+              </div>
+              <div class="level-stats">
+                <span><small>Search</small><strong id="level-depth">policy only</strong></span>
+                <span><small>Adaptive</small><strong id="level-adaptive">Off</strong></span>
+                <span><small>Engine</small><strong id="level-engine">Local</strong></span>
+              </div>
+            </section>
+          </aside>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <div class="modal-backdrop" id="game-over-modal" hidden>
+    <div class="modal game-over-modal" role="dialog" aria-modal="true">
+      <div class="result-glyph" id="result-glyph">♔</div>
+      <span class="eyebrow" id="result-eyebrow">Game complete</span>
+      <h2 id="result-title">Checkmate</h2>
+      <p id="result-subtitle" class="modal-subtitle"></p>
+      <div class="result-stats">
+        <div><span>Moves</span><strong id="result-moves">0</strong></div>
+        <div><span>Avg. CPL</span><strong id="result-cpl">0</strong></div>
+        <div><span>Est. accuracy</span><strong id="result-accuracy">—</strong></div>
+      </div>
+      <div class="result-actions">
+        <a class="btn btn-gold" id="result-analysis" href="analysis.html">Review game</a>
+        <button class="btn btn-outline" id="result-rematch" type="button">Rematch</button>
+        <a class="btn btn-ghost" href="levels.html" id="result-next">Levels</a>
+      </div>
+      <p class="unlock-note" id="unlock-note" hidden></p>
+    </div>
+  </div>
+
+  <script type="module" src="js/game.js"></script>
+</body>
+</html>

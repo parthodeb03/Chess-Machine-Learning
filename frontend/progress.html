@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Progress · Adaptive Chess Intelligence</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/dashboard.css">
+</head>
+<body data-page="progress">
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar"></aside>
+    <main class="main">
+      <header class="topbar" id="topbar"></header>
+      <div class="page-content">
+        <div class="page-intro-row">
+          <div>
+            <span class="eyebrow">Measured development</span>
+            <h2 class="page-display">Your progress,<br>without the guesswork.</h2>
+            <p class="page-lead">Every score below is derived from persisted games and lesson attempts. Skill bars remain unmeasured until you have played analyzed chess.</p>
+          </div>
+          <a class="btn btn-gold" href="game.html">Play another game <span>→</span></a>
+        </div>
+        <div id="progress-stats" class="grid-4"></div>
+        <div class="progress-layout section">
+          <section class="panel panel-pad">
+            <div class="section-head"><div><span class="eyebrow">Player model</span><h2>Skill profile</h2><p>Bounded estimates from move-level evidence.</p></div></div>
+            <div id="progress-skills"></div>
+          </section>
+          <section class="panel panel-pad">
+            <div class="section-head"><div><span class="eyebrow">Game phases</span><h2>Where you lose ground</h2><p>Average centipawn loss by phase.</p></div></div>
+            <div id="phase-breakdown"></div>
+          </section>
+        </div>
+        <div class="progress-layout-even section">
+          <section class="panel panel-pad">
+            <div class="section-head"><div><span class="eyebrow">Trend</span><h2>Centipawn loss over time</h2><p>Lower is better. Each point is a completed game.</p></div></div>
+            <div id="cpl-chart"></div>
+          </section>
+          <section class="panel panel-pad">
+            <div class="section-head"><div><span class="eyebrow">Academy</span><h2>Lesson completion</h2><p>Across the six skill tracks.</p></div><a class="section-link" href="learning.html">Open academy <span>→</span></a></div>
+            <div id="lesson-progress"></div>
+          </section>
+        </div>
+        <section class="section">
+          <div class="section-head"><div><span class="eyebrow">Next actions</span><h2>Personalized recommendations</h2><p>Selected from your lowest measured skills.</p></div></div>
+          <div id="progress-recommendations" class="recommendation-strip"></div>
+        </section>
+      </div>
+    </main>
+  </div>
+  <script type="module" src="js/progress.js"></script>
+</body>
+</html>

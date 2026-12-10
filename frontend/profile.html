@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Profile · Adaptive Chess Intelligence</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/dashboard.css">
+</head>
+<body data-page="profile">
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar"></aside>
+    <main class="main">
+      <header class="topbar" id="topbar"></header>
+      <div class="page-content">
+        <div id="profile-hero" class="profile-hero panel"></div>
+        <div id="profile-stats" class="grid-4 section"></div>
+        <div class="profile-layout section">
+          <div>
+            <section class="panel panel-pad">
+              <div class="section-head"><div><span class="eyebrow">Opponent model</span><h2>Your playing fingerprint</h2><p>Statistical behavior learned from analyzed games.</p></div><span class="pill" id="model-type">v1</span></div>
+              <div id="behavior-summary"></div>
+            </section>
+            <section class="panel panel-pad section">
+              <div class="section-head"><div><span class="eyebrow">Patterns</span><h2>Opening preferences & tactical signals</h2><p>Frequencies from your own move history.</p></div></div>
+              <div id="behavior-patterns"></div>
+            </section>
+          </div>
+          <aside>
+            <section class="panel panel-pad">
+              <div class="section-head"><div><span class="eyebrow">Account</span><h2>Session</h2></div></div>
+              <div id="account-panel"></div>
+            </section>
+            <section class="panel panel-pad section">
+              <div class="section-head"><div><span class="eyebrow">Model registry</span><h2>Training history</h2><p>Saved policy models and measured metrics.</p></div></div>
+              <div id="model-history"></div>
+            </section>
+          </aside>
+        </div>
+      </div>
+    </main>
+  </div>
+  <script type="module" src="js/profile.js"></script>
+</body>
+</html>

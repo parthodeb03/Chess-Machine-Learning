@@ -1,0 +1,128 @@
+{
+  "architecture": "768 -> 512 -> 512 -> 4096 MLP",
+  "device": "cpu",
+  "epochs": 24,
+  "history": [
+    {
+      "epoch": 1,
+      "train_loss": 7.2677,
+      "val_top1": 0.007
+    },
+    {
+      "epoch": 2,
+      "train_loss": 6.8658,
+      "val_top1": 0.0169
+    },
+    {
+      "epoch": 3,
+      "train_loss": 6.7161,
+      "val_top1": 0.0173
+    },
+    {
+      "epoch": 4,
+      "train_loss": 6.5645,
+      "val_top1": 0.0229
+    },
+    {
+      "epoch": 5,
+      "train_loss": 6.3656,
+      "val_top1": 0.0239
+    },
+    {
+      "epoch": 6,
+      "train_loss": 6.0973,
+      "val_top1": 0.0279
+    },
+    {
+      "epoch": 7,
+      "train_loss": 5.761,
+      "val_top1": 0.0341
+    },
+    {
+      "epoch": 8,
+      "train_loss": 5.3761,
+      "val_top1": 0.0321
+    },
+    {
+      "epoch": 9,
+      "train_loss": 4.9688,
+      "val_top1": 0.0341
+    },
+    {
+      "epoch": 10,
+      "train_loss": 4.5758,
+      "val_top1": 0.0359
+    },
+    {
+      "epoch": 11,
+      "train_loss": 4.2144,
+      "val_top1": 0.0359
+    },
+    {
+      "epoch": 12,
+      "train_loss": 3.8776,
+      "val_top1": 0.0341
+    },
+    {
+      "epoch": 13,
+      "train_loss": 3.5718,
+      "val_top1": 0.0361
+    },
+    {
+      "epoch": 14,
+      "train_loss": 3.3099,
+      "val_top1": 0.0343
+    },
+    {
+      "epoch": 15,
+      "train_loss": 3.0743,
+      "val_top1": 0.0369
+    },
+    {
+      "epoch": 16,
+      "train_loss": 2.8522,
+      "val_top1": 0.0355
+    },
+    {
+      "epoch": 17,
+      "train_loss": 2.6718,
+      "val_top1": 0.0367
+    },
+    {
+      "epoch": 18,
+      "train_loss": 2.498,
+      "val_top1": 0.0351
+    },
+    {
+      "epoch": 19,
+      "train_loss": 2.3419,
+      "val_top1": 0.0363
+    },
+    {
+      "epoch": 20,
+      "train_loss": 2.2063,
+      "val_top1": 0.0365
+    },
+    {
+      "epoch": 21,
+      "train_loss": 2.0849,
+      "val_top1": 0.0345
+    },
+    {
+      "epoch": 22,
+      "train_loss": 1.9682,
+      "val_top1": 0.0365
+    },
+    {
+      "epoch": 23,
+      "train_loss": 1.8615,
+      "val_top1": 0.0383
+    },
+    {
+      "epoch": 24,
+      "train_loss": 1.7843,
+      "val_top1": 0.0367
+    }
+  ],
+  "note": "Board-to-move prior only; legality is enforced by python-chess."
+}

@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Levels · Adaptive Chess Intelligence</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/dashboard.css">
+</head>
+<body data-page="levels">
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar"></aside>
+    <main class="main">
+      <header class="topbar" id="topbar"></header>
+      <div class="page-content">
+        <div class="page-intro-row">
+          <div>
+            <span class="eyebrow">Ten intelligence tiers</span>
+            <h2 class="page-display">Choose your opponent.</h2>
+            <p class="page-lead">Every level combines a different policy model, search depth, and tactical posture. Win a level to unlock the next one. No level gets easier because you struggle.</p>
+          </div>
+          <div class="level-rule-card panel">
+            <span>Progression rule</span>
+            <strong>Win to advance</strong>
+            <p>A draw or loss records an attempt but keeps the level available. Level 10 uses Stockfish when the binary is present.</p>
+          </div>
+        </div>
+        <div id="levels-summary" class="levels-summary"></div>
+        <div id="levels-grid" class="levels-grid"></div>
+      </div>
+    </main>
+  </div>
+  <script type="module" src="js/levels.js"></script>
+</body>
+</html>

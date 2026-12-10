@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Settings · Adaptive Chess Intelligence</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/dashboard.css">
+</head>
+<body data-page="settings">
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar"></aside>
+    <main class="main">
+      <header class="topbar" id="topbar"></header>
+      <div class="page-content">
+        <div class="page-intro-row">
+          <div>
+            <span class="eyebrow">Preferences</span>
+            <h2 class="page-display">Shape your workspace.</h2>
+            <p class="page-lead">Local display preferences for this browser. Chess data remains on the server and is scoped to your account.</p>
+          </div>
+        </div>
+        <div class="settings-layout">
+          <div>
+            <section class="panel panel-pad">
+              <div class="section-head"><div><span class="eyebrow">Board</span><h2>Appearance</h2><p>Applied immediately across the game and academy boards.</p></div></div>
+              <div id="board-settings"></div>
+            </section>
+            <section class="panel panel-pad section">
+              <div class="section-head"><div><span class="eyebrow">Experience</span><h2>Interface behavior</h2><p>Motion and annotation preferences.</p></div></div>
+              <div id="experience-settings"></div>
+            </section>
+            <section class="panel panel-pad section">
+              <div class="section-head"><div><span class="eyebrow">System</span><h2>Engine & API</h2><p>Live status of the local application services.</p></div></div>
+              <div id="system-status"></div>
+            </section>
+          </div>
+          <aside>
+            <section class="panel panel-pad">
+              <div class="section-head"><div><span class="eyebrow">Session</span><h2>Account</h2></div></div>
+              <div id="settings-account"></div>
+            </section>
+            <section class="panel panel-pad section">
+              <div class="section-head"><div><span class="eyebrow">Data</span><h2>Privacy</h2></div></div>
+              <div class="privacy-copy">
+                <p>Guest sessions are stored server-side and associated with a browser token. Sign in to keep the same profile under an email and password.</p>
+                <p>Games, move analyses, and lesson attempts are stored in the configured SQL database. No third-party analytics are used.</p>
+              </div>
+            </section>
+            <section class="panel panel-pad section">
+              <div class="section-head"><div><span class="eyebrow">Maintenance</span><h2>Local preferences</h2></div></div>
+              <button class="btn btn-outline btn-block" id="reset-prefs" type="button">Reset display preferences</button>
+            </section>
+          </aside>
+        </div>
+      </div>
+    </main>
+  </div>
+  <script type="module" src="js/settings.js"></script>
+</body>
+</html>

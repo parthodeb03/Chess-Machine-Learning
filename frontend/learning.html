@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Learning Academy · Adaptive Chess Intelligence</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/chessboard.css">
+  <link rel="stylesheet" href="css/learning.css">
+</head>
+<body data-page="learning">
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar"></aside>
+    <main class="main">
+      <header class="topbar" id="topbar"></header>
+      <div class="page-content">
+        <section id="academy-overview">
+          <div class="page-intro-row academy-intro">
+            <div>
+              <span class="eyebrow">Structured chess education</span>
+              <h2 class="page-display">Train the pattern,<br>not the symptom.</h2>
+              <p class="page-lead">Six skill tracks built around real chess concepts. Every exercise starts from a validated position and accepts only a legal solution.</p>
+            </div>
+            <div class="academy-progress-card panel">
+              <span class="eyebrow">Academy progress</span>
+              <div class="academy-progress-number" id="academy-progress-number">0<small>/12</small></div>
+              <div class="progress-track green"><span id="academy-progress-bar" style="width:0%"></span></div>
+              <p id="academy-progress-note">Lessons completed</p>
+            </div>
+          </div>
+
+          <div id="academy-stats" class="academy-stats"></div>
+          <div id="category-grid" class="category-grid"></div>
+
+          <div class="section">
+            <div class="section-head">
+              <div><span class="eyebrow">Recommended</span><h2>Next best lessons</h2><p>Generated from your measured skills and incomplete lessons.</p></div>
+              <a class="section-link" href="progress.html">See your progress <span>→</span></a>
+            </div>
+            <div id="academy-recommendations" class="recommendation-strip"></div>
+          </div>
+
+          <div class="section">
+            <div class="lesson-filter-head">
+              <div><span class="eyebrow">Library</span><h2>All lessons</h2></div>
+              <div class="lesson-filters">
+                <div id="category-filters" class="filter-chips"></div>
+                <select id="difficulty-filter" aria-label="Filter by difficulty">
+                  <option value="">All difficulties</option>
+                  <option>Beginner</option>
+                  <option>Intermediate</option>
+                  <option>Advanced</option>
+                </select>
+              </div>
+            </div>
+            <div id="lesson-grid" class="lesson-grid"></div>
+          </div>
+        </section>
+
+        <section id="lesson-view" class="lesson-view" hidden></section>
+      </div>
+    </main>
+  </div>
+  <script type="module" src="js/learning.js"></script>
+</body>
+</html>
