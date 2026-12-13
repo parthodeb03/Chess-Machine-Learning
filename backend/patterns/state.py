@@ -1,8 +1,3 @@
-"""State pattern for game lifecycle transitions.
-
-The database stores the state name. The transition table is authoritative and
-prevents a completed game from being silently reactivated by an API request.
-"""
 from __future__ import annotations
 
 from dataclasses import dataclass

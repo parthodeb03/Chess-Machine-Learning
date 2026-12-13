@@ -1,4 +1,3 @@
-"""AI-level and policy prediction API."""
 from __future__ import annotations
 
 import chess
@@ -66,7 +65,7 @@ def analyze(payload: AnalyzeFenRequest, user: User = Depends(get_current_user)):
             "game_over": True,
             "winner": "white" if outcome.winner == chess.WHITE else "black" if outcome.winner == chess.BLACK else None,
         }
-    engine = SearchEngine(time_limit=1.2, node_limit=45_000, quiescence=True)
+    engine = SearchEngine(time_limit=0.35, node_limit=12_000, quiescence=True)
     result = engine.search(board, 3)
     policy = policy_service.predict(board, payload.level)
     candidates = sorted(policy.items(), key=lambda item: item[1], reverse=True)[:5]

@@ -1,4 +1,3 @@
-"""Shared FastAPI dependencies."""
 from __future__ import annotations
 
 from fastapi import Depends, HTTPException, status

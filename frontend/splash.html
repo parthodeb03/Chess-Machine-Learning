@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Adaptive Chess Intelligence Platform — sign in, create an account, or play as a guest.">
+  <title>Welcome · Adaptive Chess Intelligence</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/splash.css">
+</head>
+<body data-page="splash">
+  <div class="file-warning" id="file-warning" hidden>
+    <strong>Open the app through the server.</strong>
+    <span>Type <code>http://127.0.0.1:8000</code> in the address bar. Do not open this file from disk.</span>
+  </div>
+  <script>
+    if (location.protocol === 'file:') {
+      document.getElementById('file-warning').hidden = false;
+    }
+  </script>
+  <main class="splash">
+    <section class="splash-hero">
+      <div class="splash-brand">
+        <div class="brand-mark">♞</div>
+        <div class="brand-copy">
+          <span>ADAPTIVE</span>
+          <strong>Chess Intelligence</strong>
+        </div>
+      </div>
+      <h1>Play the opponent that<br><em>learns you.</em></h1>
+      <p class="splash-lede">Ten adaptive AI levels, engine-graded move quality, and a learning academy built from your real weaknesses.</p>
+      <ul class="splash-points">
+        <li><span>♟</span> Ten levels, from first steps to Stockfish</li>
+        <li><span>◈</span> Every move graded with centipawn loss</li>
+        <li><span>♜</span> Twelve validated lessons that follow your gaps</li>
+      </ul>
+      <div class="splash-board" aria-hidden="true">
+        <div class="splash-orbit"></div>
+        <div class="splash-art">
+          <span>♜</span><span>♞</span><span>♝</span><span>♛</span>
+          <span class="splash-knight">♞</span>
+          <div class="splash-eval"><small>POSITION</small><strong>+0.4</strong></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="splash-panel" id="splash-panel">
+      <div class="splash-card">
+        <span class="eyebrow">Welcome</span>
+        <h2 id="splash-title">Sign in to continue</h2>
+        <p class="splash-sub">Your games, levels, and skill profile stay with your account.</p>
+
+        <div class="segmented" role="tablist">
+          <button class="segmented-btn active" data-auth-tab="login" type="button" role="tab">Sign in</button>
+          <button class="segmented-btn" data-auth-tab="register" type="button" role="tab">Create account</button>
+        </div>
+
+        <form id="login-form" class="auth-form" autocomplete="on" novalidate>
+          <label>Email
+            <input name="email" type="email" autocomplete="email" placeholder="you@example.com">
+          </label>
+          <label>Password
+            <input name="password" type="password" autocomplete="current-password" placeholder="••••••••">
+          </label>
+          <button class="btn btn-gold btn-block" type="submit">Sign in</button>
+        </form>
+
+        <form id="register-form" class="auth-form" autocomplete="on" hidden novalidate>
+          <label>Email
+            <input name="email" type="email" autocomplete="email" placeholder="you@example.com">
+          </label>
+          <label>Username
+            <input name="username" type="text" autocomplete="username" maxlength="40" placeholder="Your name">
+          </label>
+          <label>Password
+            <input name="password" type="password" autocomplete="new-password" placeholder="At least 8 characters">
+          </label>
+          <p class="splash-hint">Use at least 8 characters. Letters, numbers, and symbols all work.</p>
+          <button class="btn btn-gold btn-block" type="submit">Create account</button>
+        </form>
+
+        <p class="auth-error" id="auth-error" role="alert"></p>
+
+        <div class="splash-divider"><span>or</span></div>
+
+        <button class="btn btn-outline btn-block" id="guest-btn" type="button">Continue as guest</button>
+        <p class="splash-note">Guest progress is saved in this browser. Create an account later to keep it.</p>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="js/splash.js"></script>
+</body>
+</html>

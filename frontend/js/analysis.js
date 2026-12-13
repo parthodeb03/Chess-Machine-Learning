@@ -106,11 +106,7 @@ function renderAnalysis() {
         <div><span>Est. accuracy</span><strong>${playerMoves.length ? Math.max(0, Math.min(100, Math.round(100 - avgCpl / 10))) : '—'}${playerMoves.length ? '%' : ''}</strong></div>
       </div>
 
-      <div class="analysis-chart-panel">
-        <div class="chart-title"><strong>Evaluation history</strong><span>White perspective · centipawns</span></div>
-        ${renderEvalGraph(analysis.eval_history)}
-        ${lastWdl ? `<div class="chart-wdl"><span><i class="wdl-dot white"></i>White ${Math.round(lastWdl.white * 100)}%</span><span><i class="wdl-dot draw"></i>Draw ${Math.round(lastWdl.draw * 100)}%</span><span><i class="wdl-dot black"></i>Black ${Math.round((lastWdl.black || 0) * 100)}%</span><small>final estimate</small></div>` : ''}
-      </div>
+      ${lastWdl ? `<div class="analysis-chart-panel"><div class="chart-title"><strong>Final win estimate</strong><span>White perspective</span></div><div class="chart-wdl"><span><i class="wdl-dot white"></i>White ${Math.round(lastWdl.white * 100)}%</span><span><i class="wdl-dot draw"></i>Draw ${Math.round(lastWdl.draw * 100)}%</span><span><i class="wdl-dot black"></i>Black ${Math.round((lastWdl.black || 0) * 100)}%</span><small>final estimate</small></div></div>` : ''}
 
       <div class="quality-breakdown">
         <div>
@@ -178,41 +174,6 @@ function rowForMove(white, ply, black) {
       <span>${cell(black)}</span>
       <span class="cpl">${evalCell(black || white)}</span>
     </div>
-  `;
-}
-
-function renderEvalGraph(history) {
-  const values = history.filter((item) => item.eval_cp !== null && item.eval_cp !== undefined);
-  if (values.length < 2) {
-    return '<div class="empty-state compact" style="padding:22px"><p>Not enough analyzed moves for an evaluation graph.</p></div>';
-  }
-  const width = 700;
-  const height = 150;
-  const mid = height / 2;
-  const points = values.map((item, index) => {
-    const x = (index / (values.length - 1)) * width;
-    const capped = Math.max(-800, Math.min(800, item.eval_cp));
-    const y = mid - (capped / 800) * (height / 2 - 8);
-    return [x, y];
-  });
-  const path = points.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
-  const area = `M0,${mid} L${path.replaceAll(' ', ' L')} L${width},${mid} Z`;
-  return `
-    <svg class="eval-graph" viewBox="0 0 ${width} ${height}" preserveAspectRatio="none" aria-label="Evaluation graph">
-      <defs>
-        <linearGradient id="graphFill" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stop-color="#d9b86c" stop-opacity=".22"/>
-          <stop offset="1" stop-color="#d9b86c" stop-opacity=".01"/>
-        </linearGradient>
-      </defs>
-      <line x1="0" y1="${mid}" x2="${width}" y2="${mid}" stroke="#303a49" stroke-width="1" stroke-dasharray="4 5"/>
-      <line x1="0" y1="${mid / 2}" x2="${width}" y2="${mid / 2}" stroke="#242c39" stroke-width="1"/>
-      <line x1="0" y1="${mid * 1.5}" x2="${width}" y2="${mid * 1.5}" stroke="#242c39" stroke-width="1"/>
-      <path d="${area}" fill="url(#graphFill)"/>
-      <polyline points="${path}" fill="none" stroke="#d9b86c" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
-      <text x="6" y="14" fill="#596375" font-size="8">+8</text>
-      <text x="6" y="${height - 5}" fill="#596375" font-size="8">-8</text>
-    </svg>
   `;
 }
 

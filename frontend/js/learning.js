@@ -24,6 +24,9 @@ let practiceBoard = null;
 let demoBoard = null;
 let demoSettings = null;
 let demoSolvable = true;
+let demoTimer = null;
+let hintLevel = 0;
+let mistakeCount = 0;
 
 const CATEGORY_GLYPH = {
   attacking: '⚔', defensive: '🛡', tactics: '♞', openings: '♟', endgames: '♔', strategy: '♜',
@@ -198,16 +201,31 @@ function renderLesson(detail) {
           <div class="exercise-feedback" id="exercise-feedback">
             <span class="hint">Select a piece, then a destination square.</span>
           </div>
+          <div class="exercise-hint" id="exercise-hint" hidden></div>
+          <form class="typed-move" id="typed-move-form">
+            <label>Or type your move</label>
+            <span class="typed-row">
+              <input id="typed-move-input" maxlength="5" placeholder="e2e4" aria-label="Type a move like e2e4" autocomplete="off">
+              <button class="btn btn-outline btn-sm" id="typed-move-btn" type="submit">Play typed move</button>
+            </span>
+            <small>Use from-square then to-square, for example e2e4 or g1f3. Add q for promotion, for example e7e8q.</small>
+          </form>
           <div class="practice-actions">
+            <button class="btn btn-outline btn-sm" id="hint-exercise" type="button">💡 Hint</button>
             <button class="btn btn-outline btn-sm" id="reset-exercise" type="button">Reset exercise</button>
             <button class="btn btn-ghost btn-sm" id="reveal-solution" type="button">Reveal solution</button>
           </div>
+          <p class="exercise-stats" id="exercise-stats">Hint unused · 0 mistakes</p>
         </section>
 
         <section class="panel demo-panel">
           <div class="practice-head">
             <div><span class="eyebrow">Guided board</span><h3>Step through the idea</h3></div>
-            <button class="btn btn-outline btn-sm" id="demo-next" type="button">Next move →</button>
+            <span class="demo-controls">
+              <button class="btn btn-outline btn-sm" id="demo-prev" type="button">← Prev</button>
+              <button class="btn btn-outline btn-sm" id="demo-play" type="button">▶ Play all</button>
+              <button class="btn btn-outline btn-sm" id="demo-next" type="button">Next move →</button>
+            </span>
           </div>
           <div id="demo-board"></div>
           <div class="demo-caption" id="demo-caption">Starting position. Step through the correct sequence.</div>
@@ -219,6 +237,17 @@ function renderLesson(detail) {
           <span class="eyebrow">The concept</span>
           <h3>${escapeHtml(detail.title)}</h3>
           <p>${escapeHtml(detail.concept)}</p>
+          <h4 class="key-points-title">Key points to remember</h4>
+          <ul class="key-points">
+            <li><strong>Goal:</strong> ${escapeHtml(detail.objective)}</li>
+            <li><strong>Look first:</strong> king safety, loose pieces, and forcing checks or captures.</li>
+            <li><strong>Then:</strong> ${escapeHtml(detail.alternatives || 'Choose the move that solves the task at once.')}</li>
+          </ul>
+          <ol class="how-to-list">
+            <li>Step through the guided board to see the idea.</li>
+            <li>On the exercise board, click a piece then its destination.</li>
+            <li>If stuck, press Hint. The first hint names the piece, the second names the destination square.</li>
+          </ol>
         </section>
 
         <section class="panel demonstration-panel">
@@ -231,6 +260,9 @@ function renderLesson(detail) {
           <p class="solution-move" id="solution-move"></p>
           <p class="solution-explanation" id="solution-explanation"></p>
           <div class="alternatives" id="alternatives"></div>
+          <div class="next-lesson-row" id="next-lesson-row" hidden>
+            <button class="btn btn-gold btn-sm" id="next-lesson-btn" type="button">Next lesson →</button>
+          </div>
         </section>
       </div>
     </div>
@@ -249,8 +281,16 @@ function renderLesson(detail) {
   });
   renderDemoSteps();
   document.getElementById('demo-next').addEventListener('click', nextDemoStep);
+  document.getElementById('demo-prev').addEventListener('click', prevDemoStep);
+  document.getElementById('demo-play').addEventListener('click', toggleDemoPlay);
   document.getElementById('reset-exercise').addEventListener('click', resetExercise);
   document.getElementById('reveal-solution').addEventListener('click', revealSolution);
+  document.getElementById('hint-exercise').addEventListener('click', showHint);
+  document.getElementById('typed-move-form').addEventListener('submit', submitTypedMove);
+  document.getElementById('next-lesson-btn')?.addEventListener('click', goNextLesson);
+  hintLevel = 0;
+  mistakeCount = 0;
+  updateExerciseStats();
 }
 
 function renderDemoSteps(active = 0) {
@@ -265,23 +305,109 @@ function renderDemoSteps(active = 0) {
     : '<p class="hint">This lesson is conceptual; use the exercise board to practise the idea.</p>';
 }
 
-function nextDemoStep() {
+function syncDemoButtons() {
+  const nextBtn = document.getElementById('demo-next');
+  const prevBtn = document.getElementById('demo-prev');
+  const playBtn = document.getElementById('demo-play');
+  if (!demoSettings || !nextBtn) return;
+  nextBtn.textContent = demoSettings.index >= demoSettings.steps.length ? 'Replay ↺' : 'Next move →';
+  if (prevBtn) prevBtn.disabled = demoSettings.index === 0;
+  if (playBtn) playBtn.textContent = demoTimer ? '⏸ Pause' : '▶ Play all';
+}
+
+function showDemoIndex(index) {
   if (!demoSettings) return;
-  if (demoSettings.index >= demoSettings.steps.length) {
-    demoSettings.index = 0;
+  demoSettings.index = Math.max(0, Math.min(index, demoSettings.steps.length));
+  if (demoSettings.index === 0) {
     demoBoard.setPosition({ fen: demoSettings.fen, legalMoves: [], disabled: true });
     document.getElementById('demo-caption').textContent = 'Starting position. Step through the correct sequence.';
-    renderDemoSteps(0);
+    renderDemoSteps(-1);
+  } else {
+    const step = demoSettings.steps[demoSettings.index - 1];
+    demoBoard.setPosition({ fen: step.fen_after, legalMoves: [], disabled: true });
+    document.getElementById('demo-caption').innerHTML = `<strong>${escapeHtml(step.san)}</strong> — ${escapeHtml(step.explanation)}`;
+    renderDemoSteps(demoSettings.index - 1);
+  }
+  syncDemoButtons();
+}
+
+function stopDemoPlay() {
+  if (demoTimer) { clearInterval(demoTimer); demoTimer = null; }
+  syncDemoButtons();
+}
+
+function toggleDemoPlay() {
+  if (demoTimer) { stopDemoPlay(); return; }
+  if (!demoSettings || !demoSettings.steps.length) return;
+  if (demoSettings.index >= demoSettings.steps.length) showDemoIndex(0);
+  demoTimer = setInterval(() => {
+    if (demoSettings.index >= demoSettings.steps.length) { stopDemoPlay(); return; }
+    showDemoIndex(demoSettings.index + 1);
+    if (demoSettings.index >= demoSettings.steps.length) stopDemoPlay();
+  }, 1800);
+  syncDemoButtons();
+}
+
+function prevDemoStep() {
+  stopDemoPlay();
+  if (!demoSettings) return;
+  showDemoIndex(demoSettings.index - 1);
+}
+
+function nextDemoStep() {
+  stopDemoPlay();
+  if (!demoSettings) return;
+  if (demoSettings.index >= demoSettings.steps.length) { showDemoIndex(0); return; }
+  showDemoIndex(demoSettings.index + 1);
+}
+
+function updateExerciseStats() {
+  const el = document.getElementById('exercise-stats');
+  if (!el) return;
+  const hintText = hintLevel === 0 ? 'Hint unused' : hintLevel === 1 ? 'Hint 1 used (piece)' : 'Hint 2 used (square)';
+  el.textContent = `${hintText} · ${mistakeCount} mistake${mistakeCount === 1 ? '' : 's'}`;
+}
+
+function hintFromIndex() {
+  const uci = (currentLesson.practice_solution || [])[0] || '';
+  const from = uci.slice(0, 2);
+  const to = uci.slice(2, 4);
+  const legal = (currentLesson.practice_legal_moves || []).find((m) => m.uci === uci);
+  if (hintLevel === 1) return `Hint 1: start with the piece on ${from}${legal?.san ? ` (${legal.san})` : ''}. Click ${from} first.`;
+  if (hintLevel >= 2) return `Hint 2: move from ${from} to ${to}${legal?.san ? ` — ${legal.san}` : ''}.`;
+  return '';
+}
+
+function showHint() {
+  if (!currentLesson || !demoSolvable) return;
+  hintLevel = Math.min(2, hintLevel + 1);
+  const el = document.getElementById('exercise-hint');
+  if (el) { el.hidden = false; el.textContent = hintFromIndex(); }
+  updateExerciseStats();
+}
+
+function submitTypedMove(event) {
+  event.preventDefault();
+  if (!demoSolvable || !currentLesson) return;
+  const raw = (document.getElementById('typed-move-input')?.value || '').trim().toLowerCase();
+  const match = raw.match(/^[a-h][1-8][a-h][1-8][qrbn]?$/);
+  const feedback = document.getElementById('exercise-feedback');
+  if (!match) {
+    feedback.innerHTML = '<div class="feedback-error">Type a move like e2e4, g1f3, or e7e8q.</div>';
     return;
   }
-  const step = demoSettings.steps[demoSettings.index];
-  demoBoard.setPosition({ fen: step.fen_after, legalMoves: [], disabled: true });
-  document.getElementById('demo-caption').innerHTML = `<strong>${escapeHtml(step.san)}</strong> — ${escapeHtml(step.explanation)}`;
-  demoSettings.index += 1;
-  renderDemoSteps(demoSettings.index - 1);
-  if (demoSettings.index >= demoSettings.steps.length) {
-    document.getElementById('demo-next').textContent = 'Replay ↺';
-  }
+  submitPracticeMove(raw.slice(0, 2), raw.slice(2, 4), raw[4] || null);
+}
+
+function nextLessonSlug() {
+  const idx = lessons.findIndex((l) => l.slug === currentLesson?.slug);
+  if (idx < 0 || idx + 1 >= lessons.length) return null;
+  return lessons[idx + 1].slug;
+}
+
+function goNextLesson() {
+  const slug = nextLessonSlug();
+  if (slug) openLesson(slug);
 }
 
 function resetExercise() {
@@ -295,6 +421,13 @@ function resetExercise() {
   document.getElementById('exercise-state').textContent = 'White to move';
   document.getElementById('exercise-state').className = 'pill pill-green';
   demoSolvable = true;
+  hintLevel = 0;
+  mistakeCount = 0;
+  const hintEl = document.getElementById('exercise-hint');
+  if (hintEl) { hintEl.hidden = true; hintEl.textContent = ''; }
+  const typed = document.getElementById('typed-move-input');
+  if (typed) typed.value = '';
+  updateExerciseStats();
 }
 
 async function submitPracticeMove(from, to, promotion) {
@@ -318,6 +451,7 @@ async function submitPracticeMove(from, to, promotion) {
       feedback.innerHTML = `<div class="feedback-success"><strong>Correct.</strong> ${escapeHtml(result.explanation)}</div>`;
       document.getElementById('exercise-state').textContent = 'Solved';
       document.getElementById('exercise-state').className = 'pill pill-green';
+      document.getElementById('next-lesson-row').hidden = !nextLessonSlug();
       showSolution(result, true);
       toast('Lesson complete — progress saved', 'success');
       const [progress, categoryData, lessonData] = await Promise.all([
@@ -333,7 +467,9 @@ async function submitPracticeMove(from, to, promotion) {
       renderLessons();
       currentLesson.completed = true;
     } else {
-      feedback.innerHTML = `<div class="feedback-error"><strong>Not the lesson solution.</strong> ${escapeHtml(result.explanation || 'The move is legal, but there is a stronger idea.')}</div>`;
+      mistakeCount += 1;
+      updateExerciseStats();
+      feedback.innerHTML = `<div class="feedback-error"><strong>Not the lesson solution.</strong> ${escapeHtml(result.explanation || 'The move is legal, but there is a stronger idea.')} Try Hint for a clue.</div>`;
       setTimeout(() => resetExercise(), 1300);
     }
   } catch (error) {

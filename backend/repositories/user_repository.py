@@ -1,4 +1,3 @@
-"""Repository pattern: all user/profile persistence goes through this class."""
 from __future__ import annotations
 
 from sqlalchemy import select

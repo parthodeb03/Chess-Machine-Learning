@@ -1,15 +1,5 @@
-"""Transactional chess gameplay service.
-
-Responsibilities:
-- authoritative legality through python-chess
-- persistence of games, moves, and analyses
-- AI turn orchestration
-- undo/redo and level progression side effects
-"""
 from __future__ import annotations
 
-import io
-import re
 import uuid
 from datetime import datetime, timezone
 
@@ -58,8 +48,8 @@ class GameService:
     def create_game(self, user: User, level: int, player_color: str = "white") -> Game:
         if level < 1 or level > 10:
             raise GameError("Level must be between 1 and 10")
-        if player_color != "white":
-            raise GameError("This milestone supports the player as White")
+        if player_color not in ("white", "black"):
+            raise GameError("Player color must be white or black")
         self.levels.ensure_progress(user.id)
         if not self.levels.is_unlocked(user.id, level):
             raise LevelLocked("Complete the previous level to unlock this one")
@@ -67,120 +57,28 @@ class GameService:
             id=str(uuid.uuid4()),
             user_id=user.id,
             level=level,
-            player_color="white",
+            player_color=player_color,
             status="in_progress",
             fen=chess.Board().fen(),
             pgn="",
+            white_ms=0,
+            black_ms=0,
         )
         self.games.create(game)
         self.db.commit()
         self.db.refresh(game)
+        if player_color == "black":
+            board = chess.Board()
+            profile = self.db.query(PlayerProfile).filter(PlayerProfile.user_id == user.id).one()
+            ai_result = ai_player.choose(board, level, profile.behavior or {})
+            if ai_result.move in board.legal_moves:
+                game.ai_thinking_ms = ai_result.thinking_ms
+                self._play_and_record(game, board, ai_result.move, is_player_move=False)
+                game.fen = board.fen()
+                game.pgn = self._pgn(board)
+                self.db.commit()
+                self.db.refresh(game)
         return game
-
-    def import_pgn(self, user: User, pgn_text: str, player_color: str = "white") -> Game:
-        """Import a mainline PGN as a review-only game.
-
-        Imported moves are validated and graded, but they never update level
-        progression or the personalized player model because the game was not
-        played against this platform's AI.
-        """
-        if player_color not in {"white", "black"}:
-            raise GameError("Player color must be white or black")
-        try:
-            imported = chess.pgn.read_game(io.StringIO(pgn_text))
-        except Exception as exc:
-            raise GameError("PGN could not be parsed") from exc
-        if imported is None:
-            raise GameError("PGN contains no game")
-        if imported.errors:
-            first = imported.errors[0]
-            raise GameError(f"PGN is invalid: {first}")
-        if imported.headers.get("SetUp") == "1" or "FEN" in imported.headers:
-            raise GameError("PGNs with a custom starting FEN are not supported")
-
-        board = imported.board()
-        nodes = self._strict_mainline_moves(pgn_text)
-        if not nodes:
-            raise GameError("PGN contains no moves")
-        if len(nodes) > 160:
-            raise GameError("PGN is too long to import (maximum 160 plies)")
-
-        header_result = (imported.headers.get("Result") or "*").strip()
-        result_map = {
-            "1-0": ("white_win", "white_win"),
-            "0-1": ("black_win", "black_win"),
-            "1/2-1/2": ("draw", "draw"),
-            "0.5-0.5": ("draw", "draw"),
-            "": ("abandoned", None),
-            "*": ("abandoned", None),
-        }
-        if header_result not in result_map:
-            raise GameError(f"Unsupported PGN result: {header_result}")
-        status, result = result_map[header_result]
-
-        game = Game(
-            id=str(uuid.uuid4()),
-            user_id=user.id,
-            level=1,
-            source="pgn",
-            player_color=player_color,
-            status=status,
-            result=result,
-            fen=board.fen(),
-            pgn=pgn_text.strip(),
-            started_at=datetime.now(timezone.utc),
-            completed_at=datetime.now(timezone.utc),
-        )
-        self.db.add(game)
-
-        for move in nodes:
-            if move not in board.legal_moves:
-                raise GameError("PGN contains an illegal move")
-            is_player = board.turn == (chess.WHITE if player_color == "white" else chess.BLACK)
-            self._play_and_record(
-                game, board, move, is_player_move=is_player,
-                analysis_depth=1, analysis_time=0.06, analysis_nodes=2_500,
-            )
-
-        game.fen = board.fen()
-        game.pgn = pgn_text.strip()
-        self.db.commit()
-        self.db.refresh(game)
-        return game
-
-    @staticmethod
-    def _strict_mainline_moves(pgn_text: str) -> list[chess.Move]:
-        """Parse mainline SAN strictly instead of silently skipping bad tokens.
-
-        python-chess's PGN reader stops at an unknown token without adding an
-        error, which would silently truncate an imported game. Comments and
-        variations are discarded; every remaining token must be a legal SAN
-        move or a result marker.
-        """
-        movetext = re.sub(r"\{[^}]*\}", " ", pgn_text, flags=re.DOTALL)
-        previous = None
-        while previous != movetext:
-            previous = movetext
-            movetext = re.sub(r"\([^()]*\)", " ", movetext)
-        movetext = re.sub(r"\$\d+", " ", movetext)
-        movetext = "\n".join(
-            line for line in movetext.splitlines() if not line.lstrip().startswith("[")
-        )
-        movetext = re.sub(r"\b\d+\.(?:\.\.)?", " ", movetext)
-        board = chess.Board()
-        moves: list[chess.Move] = []
-        for raw in movetext.split():
-            token = raw.rstrip("!?")
-            if token in {"1-0", "0-1", "1/2-1/2", "0.5-0.5", "*"}:
-                continue
-            token = token.replace("0-0-0", "O-O-O").replace("0-0", "O-O")
-            try:
-                move = board.parse_san(token)
-            except ValueError as exc:
-                raise GameError(f"PGN contains an invalid move: {token}") from exc
-            moves.append(move)
-            board.push(move)
-        return moves
 
     def get_game(self, user: User, game_id: str) -> Game:
         game = self.games.get(game_id, user.id)
@@ -232,6 +130,8 @@ class GameService:
             "moves": moves,
             "pgn": game.pgn,
             "ai_thinking_ms": game.ai_thinking_ms,
+            "white_ms": game.white_ms or 0,
+            "black_ms": game.black_ms or 0,
             "can_undo": game.status == "in_progress" and bool(game.moves),
             "can_redo": game.status == "in_progress" and bool(game.redo_stack),
             "stockfish_available": stockfish.available,
@@ -253,7 +153,8 @@ class GameService:
         if game.status != "in_progress":
             raise GameFinished("This game is finished")
         board = self._board_from_moves(game)
-        if board.turn != chess.WHITE:
+        player_turn = chess.WHITE if game.player_color == "white" else chess.BLACK
+        if board.turn != player_turn:
             raise IllegalMove("It is not the player's turn")
         try:
             move = chess.Move.from_uci(uci)
@@ -292,11 +193,15 @@ class GameService:
             raise GameError("There are no moves to undo")
         moves = sorted(game.moves, key=lambda m: m.ply)
         removed: list[Move] = []
-        # Remove the latest AI reply (if any), then the player's move.
+
         if moves and not moves[-1].is_player_move:
             removed.insert(0, moves.pop())
         if moves and moves[-1].is_player_move:
             removed.insert(0, moves.pop())
+        elif moves and not moves[-1].is_player_move and len(moves) > 1:
+            removed.insert(0, moves.pop())
+            if moves and moves[-1].is_player_move:
+                removed.insert(0, moves.pop())
         if not removed:
             removed.insert(0, moves.pop())
 
@@ -331,13 +236,30 @@ class GameService:
                 break
             if move not in board.legal_moves:
                 break
-            is_player = board.turn == chess.WHITE
+            player_turn = chess.WHITE if game.player_color == "white" else chess.BLACK
+            is_player = board.turn == player_turn
             self._play_and_record(game, board, move, is_player_move=is_player)
             if self._finish_if_over(game, board):
                 break
         game.fen = board.fen()
         game.pgn = self._pgn(board)
         self.db.commit()
+        return self.state(game)
+
+    def resign(self, user: User, game_id: str) -> dict:
+        game = self.get_game(user, game_id)
+        if game.status != "in_progress":
+            raise GameFinished("This game is finished")
+        result = "black_win" if game.player_color == "white" else "white_win"
+        state = GameState(game.status).transition(result)
+        game.status = state.name
+        game.result = result
+        game.completed_at = datetime.now(timezone.utc)
+        game.pgn = self._pgn(self._board_from_moves(game))
+        LevelService().record_game_result(self.db, game, "loss")
+        profile_service.update_after_game(self.db, game)
+        self.db.commit()
+        self.db.refresh(game)
         return self.state(game)
 
     def restart(self, user: User, game_id: str) -> dict:

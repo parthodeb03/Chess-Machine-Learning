@@ -1,8 +1,3 @@
-"""PyTorch move-policy network used by the Strategist level.
-
-The network is a board-to-move prior. It never owns legality: inference is
-restricted to the legal moves produced by python-chess.
-"""
 from __future__ import annotations
 
 import torch
@@ -31,7 +26,7 @@ class PolicyNet(nn.Module):
 
 
 class TorchPolicyModel:
-    """Small adapter exposing the same predict_proba surface as sklearn."""
+
 
     def __init__(self, model: PolicyNet) -> None:
         self.model = model.eval()

@@ -1,6 +1,5 @@
-/* =========================================================
-   Adaptive Chess Intelligence — design system and shell
-   ========================================================= */
+
+
 :root {
   --bg: #090b10;
   --bg-elevated: #0e1118;
@@ -69,7 +68,6 @@ h1, h2, h3 { font-family: var(--font-display); font-weight: 600; letter-spacing:
 ::-webkit-scrollbar-thumb { background: #2b3342; border-radius: 20px; border: 2px solid var(--bg); }
 ::-webkit-scrollbar-thumb:hover { background: #3a4457; }
 
-/* ---------- App shell ---------- */
 .app-shell { min-height: 100vh; }
 .sidebar {
   position: fixed;
@@ -169,7 +167,6 @@ h1, h2, h3 { font-family: var(--font-display); font-weight: 600; letter-spacing:
 @keyframes fadeUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 .mobile-backdrop { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.55); z-index: 35; }
 
-/* ---------- Type and sections ---------- */
 .eyebrow { display: inline-flex; align-items: center; gap: 8px; color: var(--gold); text-transform: uppercase; letter-spacing: .16em; font-size: 9.5px; font-weight: 700; }
 .eyebrow::before { content: ""; width: 17px; height: 1px; background: var(--gold); opacity: .7; }
 .page-lead { color: var(--muted); max-width: 600px; font-size: 13.5px; }
@@ -188,7 +185,6 @@ button.section-link { border: 0; background: none; padding: 0; cursor: pointer; 
   .page-intro-row { align-items: flex-start; flex-direction: column; }
 }
 
-/* ---------- Panels and grids ---------- */
 .panel {
   background: linear-gradient(145deg, rgba(255,255,255,.022), transparent 45%), var(--panel);
   border: 1px solid var(--line);
@@ -208,7 +204,6 @@ button.section-link { border: 0; background: none; padding: 0; cursor: pointer; 
 .trend-up { color: var(--green); }
 .trend-down { color: var(--red); }
 
-/* ---------- Buttons, pills, tags ---------- */
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
   min-height: 38px; padding: 0 16px; border-radius: 9px; border: 1px solid transparent;
@@ -238,7 +233,6 @@ button.section-link { border: 0; background: none; padding: 0; cursor: pointer; 
 .pill-blue { color: var(--blue); border-color: rgba(127,168,216,.25); background: var(--blue-soft); }
 .dot { width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
 
-/* ---------- Forms ---------- */
 label { display: flex; flex-direction: column; gap: 6px; color: var(--muted); font-size: 10.5px; font-weight: 600; letter-spacing: .03em; }
 input, select, textarea {
   width: 100%; min-height: 39px; border-radius: 8px; border: 1px solid var(--line);
@@ -251,7 +245,6 @@ select { cursor: pointer; }
 .form-grid { display: grid; gap: 12px; }
 .form-row { display: flex; gap: 10px; align-items: center; }
 
-/* ---------- Modal, toast, empty ---------- */
 .modal-backdrop {
   position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 20px;
   background: rgba(4, 6, 10, .78); backdrop-filter: blur(8px); animation: fadeIn .2s var(--ease);
@@ -271,10 +264,6 @@ select { cursor: pointer; }
 .auth-brand p { color: var(--gold); font-size: 9px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
 .auth-modal h2 { font-size: 26px; }
 .modal-subtitle { color: var(--muted); font-size: 12px; margin: 5px 0 19px; }
-.pgn-modal { width: min(560px, 100%); }
-.pgn-form { display: flex; flex-direction: column; gap: 12px; }
-.pgn-form textarea { min-height: 170px; resize: vertical; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 11.5px; line-height: 1.55; }
-.pgn-form select { max-width: 180px; }
 .form-error { color: var(--red); font-size: 11px; margin: 0; }
 .modal-actions { display: flex; justify-content: flex-end; gap: 9px; margin-top: 5px; }
 .segmented { display: grid; grid-template-columns: 1fr 1fr; padding: 3px; border: 1px solid var(--line); border-radius: 9px; background: #0b0e15; margin-bottom: 16px; }
@@ -310,7 +299,6 @@ select { cursor: pointer; }
 .status-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--green); margin-right: 5px; }
 .status-dot.offline { background: var(--orange); }
 
-/* ---------- Quality colors ---------- */
 .q-brilliant { color: #67d4c2; background: rgba(103,212,194,.1); border-color: rgba(103,212,194,.25); }
 .q-great { color: #7fa8e8; background: rgba(127,168,232,.1); border-color: rgba(127,168,232,.25); }
 .q-best { color: #84c59c; background: rgba(132,197,156,.1); border-color: rgba(132,197,156,.25); }
@@ -324,7 +312,6 @@ select { cursor: pointer; }
 .q-unclassified { color: var(--muted); background: rgba(255,255,255,.03); border-color: var(--line); }
 .quality-badge { display: inline-flex; align-items: center; padding: 2px 6px; border-radius: 5px; border: 1px solid; font-size: 8.5px; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; white-space: nowrap; }
 
-/* ---------- Responsive shell ---------- */
 @media (max-width: 1100px) {
   :root { --sidebar-width: 228px; }
   .page-content { padding-inline: 24px; }

@@ -1,4 +1,3 @@
-"""Repository pattern for level definitions and user progress."""
 from __future__ import annotations
 
 from sqlalchemy import select

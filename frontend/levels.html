@@ -9,6 +9,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/dashboard.css">
+  <link rel="stylesheet" href="css/analysis.css">
 </head>
 <body data-page="levels">
   <div class="app-shell">
@@ -29,6 +30,12 @@
           </div>
         </div>
         <div id="levels-summary" class="levels-summary"></div>
+        <div class="side-picker" role="group" aria-label="Choose your side">
+          <span class="eyebrow">Play as</span>
+          <button class="filter-chip active" data-side="white" type="button">♔ White</button>
+          <button class="filter-chip" data-side="black" type="button">♚ Black</button>
+          <span class="hint" id="side-note">You move first as White.</span>
+        </div>
         <div id="levels-grid" class="levels-grid"></div>
       </div>
     </main>

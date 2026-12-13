@@ -6,6 +6,8 @@ __pycache__/
 *.db
 *.sqlite3
 database/
+!backend/database/
+!backend/database/*.py
 dataset/processed/
 trained_models/*.joblib
 trained_models/*.pt

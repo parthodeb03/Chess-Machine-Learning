@@ -1,8 +1,3 @@
-"""Re-evaluate saved policy models with corrected label mapping and train the
-missing gradient-boosting baseline on the same group split.
-
-Run after `backend.machine_learning.train_models`.
-"""
 from __future__ import annotations
 
 import json
@@ -74,10 +69,7 @@ for name in ["decision_tree", "logistic_regression", "random_forest", "mlp"]:
     print(f"evaluating {name}", flush=True)
     results[name] = measure_model(name, joblib.load(path))
 
-# Gradient boosting is constrained to the 50 most frequent move classes.
-# HistGradientBoosting fits one tree per class per iteration; the full 1,743
-# observed labels make training and inference impractical for a playable level.
-# The test set remains the full label set, so metrics penalize every rare move.
+
 print("training gradient_boosting on top-50 classes", flush=True)
 started = time.time()
 counts = Counter(y_train.tolist())

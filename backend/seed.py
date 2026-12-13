@@ -1,8 +1,3 @@
-"""Idempotent seed data for levels, lesson categories, and validated lessons.
-
-Every lesson line is replayed with python-chess before it is inserted. Invalid
-FENs or illegal moves raise at startup rather than being silently published.
-"""
 from __future__ import annotations
 
 import chess
@@ -263,7 +258,7 @@ def seed_database() -> None:
             _validate_lesson_sequence(item["fen"], item["solution"])
             practice = list(item["practice_solution"])
             _validate_lesson_sequence(item["practice_fen"], [])
-            # Practice solutions are UCI; validate them explicitly.
+
             practice_board = chess.Board(item["practice_fen"])
             for uci in practice:
                 move = chess.Move.from_uci(uci)

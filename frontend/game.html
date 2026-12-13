@@ -37,10 +37,11 @@
             <div class="player-strip player-ai">
               <div class="player-identity">
                 <span class="player-avatar ai">♞</span>
-                <div><strong>Adaptive AI</strong><small id="ai-algorithm">Decision Tree policy</small></div>
+                <div><strong id="ai-name">Adaptive AI</strong><small id="ai-algorithm">Decision Tree policy</small></div>
               </div>
               <div class="captured-row" id="ai-captured" aria-label="Pieces captured by AI"></div>
               <span class="thinking-pill" id="thinking-pill" hidden><i></i> Thinking</span>
+              <span class="game-clock" id="ai-clock" title="AI time used">0:00</span>
             </div>
 
             <div class="board-stage">
@@ -54,15 +55,17 @@
             <div class="player-strip player-human">
               <div class="player-identity">
                 <span class="player-avatar human" id="human-avatar">Y</span>
-                <div><strong id="human-name">You</strong><small>White · player</small></div>
+                <div><strong id="human-name">You</strong><small id="human-color">White · player</small></div>
               </div>
               <div class="captured-row" id="player-captured" aria-label="Pieces captured by player"></div>
+              <span class="game-clock" id="player-clock" title="Your time used">0:00</span>
             </div>
 
             <div class="game-controls">
               <button class="btn btn-outline btn-sm" id="undo-btn" type="button" disabled>↶ Undo</button>
               <button class="btn btn-outline btn-sm" id="redo-btn" type="button" disabled>↷ Redo</button>
               <button class="btn btn-outline btn-sm" id="restart-btn" type="button">↺ Restart</button>
+              <button class="btn btn-outline btn-sm resign-btn" id="resign-btn" type="button" disabled>⚑ Resign</button>
               <span class="control-spacer"></span>
               <button class="btn btn-ghost btn-sm" id="pgn-btn" type="button">Export PGN</button>
               <a class="btn btn-gold btn-sm" href="levels.html">Change level</a>
@@ -84,9 +87,6 @@
               <div class="player-prob">
                 <span id="player-prob-text">Your estimated win probability —</span>
                 <strong id="eval-number">0.00</strong>
-              </div>
-              <div class="eval-chart" id="eval-chart">
-                <svg viewBox="0 0 300 54" preserveAspectRatio="none" aria-label="Evaluation history"></svg>
               </div>
               <p class="estimate-note">Heuristic WDL estimate from search evaluation. Not a calibrated outcome model.</p>
             </section>

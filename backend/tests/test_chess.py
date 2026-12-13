@@ -64,7 +64,7 @@ def test_feature_planes_and_move_encoding():
 
 
 def test_python_chess_rules_fixtures():
-    """Rules owned by python-chess are exercised through known FEN fixtures."""
+
     castle = chess.Board("r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1")
     assert chess.Move.from_uci("e1g1") in castle.legal_moves
     en_passant = chess.Board("8/8/8/3pP3/8/8/8/4K2k w - d6 0 1")

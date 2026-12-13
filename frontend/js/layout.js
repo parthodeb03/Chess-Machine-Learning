@@ -1,6 +1,7 @@
 import {
-  apiFetch, ensureSession, getCachedUser, login, logout, register, escapeHtml, toast,
+  apiFetch, ensureSession, getCachedUser, logout, escapeHtml, toast,
 } from './api.js';
+import { signIn, signUp } from './auth.js';
 import { applyPrefs } from './prefs.js';
 
 const ICONS = {
@@ -104,15 +105,15 @@ function authModalHtml(user) {
           <button class="segmented-btn active" data-auth-tab="login" type="button">Sign in</button>
           <button class="segmented-btn" data-auth-tab="register" type="button">Create account</button>
         </div>
-        <form id="login-form" class="auth-form">
-          <label>Email<input name="email" type="email" autocomplete="email" required placeholder="you@example.com"></label>
-          <label>Password<input name="password" type="password" autocomplete="current-password" required minlength="8" placeholder="••••••••"></label>
+        <form id="login-form" class="auth-form" novalidate>
+          <label>Email<input name="email" type="email" autocomplete="email" placeholder="you@example.com"></label>
+          <label>Password<input name="password" type="password" autocomplete="current-password" placeholder="••••••••"></label>
           <button class="btn btn-gold btn-block" type="submit">Sign in</button>
         </form>
-        <form id="register-form" class="auth-form" hidden>
-          <label>Email<input name="email" type="email" autocomplete="email" required placeholder="you@example.com"></label>
-          <label>Username<input name="username" type="text" autocomplete="username" required minlength="3" maxlength="40" placeholder="Your name"></label>
-          <label>Password<input name="password" type="password" autocomplete="new-password" required minlength="8" placeholder="At least 8 characters"></label>
+        <form id="register-form" class="auth-form" hidden novalidate>
+          <label>Email<input name="email" type="email" autocomplete="email" placeholder="you@example.com"></label>
+          <label>Username<input name="username" type="text" autocomplete="username" maxlength="40" placeholder="Your name"></label>
+          <label>Password<input name="password" type="password" autocomplete="new-password" placeholder="At least 8 characters"></label>
           <button class="btn btn-gold btn-block" type="submit">Create account</button>
         </form>
         <p class="auth-error" id="auth-error"></p>
@@ -156,7 +157,9 @@ export async function initLayout({ active = 'dashboard', title = 'Dashboard', su
   const modal = document.getElementById('auth-modal');
   const openAuth = () => { modal.hidden = false; document.body.classList.add('modal-open'); };
   const closeAuth = () => { modal.hidden = true; document.body.classList.remove('modal-open'); };
-  document.getElementById('account-chip')?.addEventListener('click', openAuth);
+  document.getElementById('account-chip')?.addEventListener('click', () => {
+    if (user.is_guest) openAuth(); else location.href = 'profile.html';
+  });
   document.getElementById('topbar-avatar')?.addEventListener('click', () => {
     if (user.is_guest) openAuth(); else location.href = 'profile.html';
   });
@@ -176,26 +179,36 @@ export async function initLayout({ active = 'dashboard', title = 'Dashboard', su
     event.preventDefault();
     const form = event.currentTarget;
     const errorEl = document.getElementById('auth-error');
+    const submit = form.querySelector('button[type="submit"]');
     errorEl.textContent = '';
+    submit.disabled = true;
     try {
-      await login(form.email.value, form.password.value);
+      await signIn({ email: form.email.value, password: form.password.value });
       toast('Signed in successfully', 'success');
       location.reload();
     } catch (error) {
       errorEl.textContent = error.message;
+      submit.disabled = false;
     }
   });
   document.getElementById('register-form')?.addEventListener('submit', async (event) => {
     event.preventDefault();
     const form = event.currentTarget;
     const errorEl = document.getElementById('auth-error');
+    const submit = form.querySelector('button[type="submit"]');
     errorEl.textContent = '';
+    submit.disabled = true;
     try {
-      await register(form.email.value, form.username.value, form.password.value);
+      await signUp({
+        email: form.email.value,
+        username: form.username.value,
+        password: form.password.value,
+      });
       toast('Account created', 'success');
       location.reload();
     } catch (error) {
       errorEl.textContent = error.message;
+      submit.disabled = false;
     }
   });
 

@@ -18,7 +18,6 @@ working code and a successful check.
 - [x] Legal move validation on every submitted move.
 - [x] Check, checkmate, stalemate, draw rules, castling, en passant, promotion.
 - [x] Turn management, AI reply, move history, PGN export.
-- [x] Strict mainline PGN import with review-only storage and grading.
 - [x] Persistence and resumption.
 - [x] Undo/redo complete turns and restart.
 - [x] Browser board with legal highlights, captures, promotion picker, check highlight.
@@ -95,12 +94,11 @@ working code and a successful check.
 - [x] Observer for frontend preference propagation.
 - [x] ER/UML/sequence/data-flow documentation.
 - [ ] WebSocket live updates.
-- [x] Chrome browser smoke suite for dashboard, gameplay, PGN import, and lessons.
-- [x] PGN mainline import with strict validation and review-only storage.
+- [x] Chrome browser smoke suite for dashboard, gameplay, and lessons.
 - [ ] PostgreSQL CI verification.
 
 ## Phase 9 — Finalization 🚧
-- [x] Backend pytest suite (24 passing).
+- [x] Backend pytest suite (25 passing).
 - [x] JavaScript syntax checks.
 - [x] Chrome browser smoke suite.
 - [x] Headless adjacent-level match benchmark (small sample; not Elo).
@@ -147,8 +145,8 @@ working code and a successful check.
 
 | Check | Result |
 |---|---|
-| Backend pytest suite | 24 passed |
-| Browser smoke suite | Chrome: dashboard, move, PGN import, lesson |
+| Backend pytest suite | 25 passed |
+| Browser smoke suite | Chrome: dashboard, move, lesson |
 | PyTorch policy | 2.48% top-1 / 6.68% top-3, 2.76M parameters |
 | Adjacent-level benchmark | 18 games, 2/pair; higher level favored everywhere except L3 vs L4 (0.00, one deterministic line — unverified); not an Elo claim |
 | Dataset audit | completed; 2,632,753 rows scanned |

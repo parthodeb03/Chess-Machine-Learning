@@ -1,4 +1,3 @@
-"""Difficulty levels and progression API."""
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends

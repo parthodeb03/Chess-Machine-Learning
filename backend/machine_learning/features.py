@@ -1,9 +1,3 @@
-"""Board feature extraction shared by training and inference.
-
-The 12 planes are piece-type/color planes, ordered white pawn..king then black
-pawn..king.  No side-to-move feature is included: it is unavailable in the
-supplied dataset and inferring it from the target move would leak the label.
-"""
 from __future__ import annotations
 
 import numpy as np
@@ -30,7 +24,7 @@ def board_to_features(board: chess.Board) -> np.ndarray:
 
 
 def dataset_row_to_features(row: dict[str, str]) -> np.ndarray:
-    """Convert one CSV row (A1..H8 codes) to 12 binary planes."""
+
     features = np.zeros((12, 64), dtype=np.float32)
     for square in range(64):
         name = f"{'ABCDEFGH'[chess.square_file(square)]}{chess.square_rank(square) + 1}"

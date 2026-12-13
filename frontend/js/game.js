@@ -19,6 +19,60 @@ let gameOverShownFor = null;
 let latestAnalysis = null;
 let latestEvalCp = null;
 let orientation = 'white';
+let requestedColor = params.get('color') === 'black' ? 'black' : 'white';
+let whiteElapsedMs = 0;
+let blackElapsedMs = 0;
+let clockTimer = null;
+let lastTickAt = 0;
+
+function playerColor() {
+  return game?.player_color || requestedColor;
+}
+
+function aiColor() {
+  return playerColor() === 'white' ? 'black' : 'white';
+}
+
+function formatClock(ms) {
+  const totalSeconds = Math.max(0, Math.floor(ms / 1000));
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = totalSeconds % 60;
+  return `${minutes}:${String(seconds).padStart(2, '0')}`;
+}
+
+function syncClocksFromGame() {
+  whiteElapsedMs = Math.max(whiteElapsedMs, game?.white_ms || 0);
+  blackElapsedMs = Math.max(blackElapsedMs, game?.black_ms || 0);
+  renderClocks();
+}
+
+function renderClocks() {
+  const whiteEl = document.getElementById('white-clock');
+  const blackEl = document.getElementById('black-clock');
+  const playerEl = document.getElementById('player-clock');
+  const aiEl = document.getElementById('ai-clock');
+  const activeColor = !game || game.is_game_over ? null : (busy ? aiColor() : game.turn);
+  const whiteText = formatClock(whiteElapsedMs);
+  const blackText = formatClock(blackElapsedMs);
+  if (whiteEl) { whiteEl.textContent = whiteText; whiteEl.classList.toggle('active', activeColor === 'white'); }
+  if (blackEl) { blackEl.textContent = blackText; blackEl.classList.toggle('active', activeColor === 'black'); }
+  if (playerEl) { playerEl.textContent = playerColor() === 'white' ? whiteText : blackText; playerEl.classList.toggle('active', activeColor === playerColor()); }
+  if (aiEl) { aiEl.textContent = playerColor() === 'white' ? blackText : whiteText; aiEl.classList.toggle('active', activeColor === aiColor()); }
+}
+
+function startClock() {
+  if (clockTimer) return;
+  lastTickAt = Date.now();
+  clockTimer = setInterval(() => {
+    const now = Date.now();
+    const delta = now - lastTickAt;
+    lastTickAt = now;
+    if (!game || game.is_game_over || game.status !== 'in_progress') { renderClocks(); return; }
+    const side = busy ? aiColor() : game.turn;
+    if (side === 'white') whiteElapsedMs += delta; else blackElapsedMs += delta;
+    renderClocks();
+  }, 250);
+}
 
 const STARTING_COUNTS = { P: 8, N: 2, B: 2, R: 2, Q: 1 };
 const CAPTURE_ORDER = ['Q', 'R', 'B', 'N', 'P'];
@@ -26,8 +80,10 @@ const GLYPHS = { P: '♟', N: '♞', B: '♝', R: '♜', Q: '♛', K: '♚' };
 
 board = new ChessBoard(boardContainer, {
   fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
+  orientation: requestedColor,
   onMove: submitMove,
 });
+orientation = requestedColor;
 
 async function resolveGame() {
   document.getElementById('game-subheading').textContent = 'Preparing your match…';
@@ -41,20 +97,24 @@ async function resolveGame() {
       if (requestedLevel >= 1 && requestedLevel <= 10) {
         game = await apiFetch('/api/games', {
           method: 'POST',
-          body: JSON.stringify({ level: requestedLevel, player_color: 'white' }),
+          body: JSON.stringify({ level: requestedLevel, player_color: requestedColor }),
         });
       } else {
         const existing = await apiFetch('/api/games?limit=20');
         const active = existing.games.find((item) => item.status === 'in_progress');
         game = active
           ? await apiFetch(`/api/games/${active.id}`)
-          : await apiFetch('/api/games', {
+                      : await apiFetch('/api/games', {
               method: 'POST',
-              body: JSON.stringify({ level: levelsData.current_level || 1, player_color: 'white' }),
+              body: JSON.stringify({ level: levelsData.current_level || 1, player_color: requestedColor }),
             });
       }
       history.replaceState({}, '', `game.html?id=${game.id}`);
     }
+    orientation = game.player_color || requestedColor;
+    board.setOrientation(orientation);
+    syncClocksFromGame();
+    startClock();
     renderGame();
     if (!game.is_game_over) refreshAnalysis();
     else handleGameOver();
@@ -72,7 +132,12 @@ function levelInfo() {
 }
 
 function playerTurn() {
-  return game && game.status === 'in_progress' && game.turn === 'white' && !busy;
+  return game && game.status === 'in_progress' && game.turn === playerColor() && !busy;
+}
+
+function isPlayerWin() {
+  return (game.player_color === 'white' && game.status === 'white_win')
+    || (game.player_color === 'black' && game.status === 'black_win');
 }
 
 function renderGame() {
@@ -98,7 +163,7 @@ function renderGame() {
   const turnPill = document.getElementById('turn-pill');
   turnPill.innerHTML = game.is_game_over
     ? `<i class="status-dot offline"></i> ${resultText()}`
-    : `<i class="status-dot"></i> ${game.turn === 'white' ? 'Your move' : 'AI to move'}`;
+    : `<i class="status-dot"></i> ${game.turn === playerColor() ? 'Your move' : 'AI to move'}`;
   document.getElementById('ai-algorithm').textContent = info?.algorithm || 'Adaptive policy';
   document.getElementById('level-number').textContent = game.level;
   document.getElementById('level-title').textContent = info?.title || `Level ${game.level}`;
@@ -111,6 +176,13 @@ function renderGame() {
 
   document.getElementById('human-name').textContent = user.username;
   document.getElementById('human-avatar').textContent = user.username.slice(0, 1).toUpperCase();
+  const colorEl = document.getElementById('human-color');
+  if (colorEl) colorEl.textContent = `${playerColor() === 'white' ? 'White' : 'Black'} · player`;
+  const aiNameEl = document.getElementById('ai-name');
+  if (aiNameEl) aiNameEl.textContent = `Adaptive AI (${aiColor() === 'white' ? 'White' : 'Black'})`;
+  const resignBtn = document.getElementById('resign-btn');
+  if (resignBtn) resignBtn.disabled = busy || game.status !== 'in_progress';
+  renderClocks();
   document.getElementById('undo-btn').disabled = !game.can_undo || busy;
   document.getElementById('redo-btn').disabled = !game.can_redo || busy;
   document.getElementById('move-count').textContent = `${game.moves.length} ${game.moves.length === 1 ? 'move' : 'moves'}`;
@@ -135,11 +207,13 @@ function renderCaptured() {
     for (let i = 0; i < (STARTING_COUNTS[type] || 0) - (remaining.b[type] || 0); i += 1) capturedByWhite.push(type);
     for (let i = 0; i < (STARTING_COUNTS[type] || 0) - (remaining.w[type] || 0); i += 1) capturedByBlack.push(type);
   }
-  document.getElementById('player-captured').innerHTML = capturedByWhite
-    .map((type) => `<span class="cap-piece black" title="Captured ${type}">${GLYPHS[type]}</span>`).join('')
+  const mine = playerColor() === 'white' ? capturedByWhite : capturedByBlack;
+  const theirs = playerColor() === 'white' ? capturedByBlack : capturedByWhite;
+  document.getElementById('player-captured').innerHTML = mine
+    .map((type) => `<span class="cap-piece ${playerColor() === 'white' ? 'black' : 'white'}" title="Captured ${type}">${GLYPHS[type]}</span>`).join('')
     || '<span class="capture-empty">No captures</span>';
-  document.getElementById('ai-captured').innerHTML = capturedByBlack
-    .map((type) => `<span class="cap-piece white" title="Captured ${type}">${GLYPHS[type]}</span>`).join('')
+  document.getElementById('ai-captured').innerHTML = theirs
+    .map((type) => `<span class="cap-piece ${playerColor() === 'white' ? 'white' : 'black'}" title="Captured ${type}">${GLYPHS[type]}</span>`).join('')
     || '<span class="capture-empty">No captures</span>';
 }
 
@@ -186,37 +260,14 @@ function renderEval() {
   document.querySelector('.wdl-white').style.width = `${white}%`;
   document.querySelector('.wdl-draw').style.width = `${draw}%`;
   document.querySelector('.wdl-black').style.width = `${black}%`;
-  document.getElementById('player-prob-text').textContent = `You (White): ${white}% win · ${draw}% draw`;
+  const mine = playerColor() === 'white' ? white : black;
+  document.getElementById('player-prob-text').textContent = `You (${playerColor() === 'white' ? 'White' : 'Black'}): ${mine}% win · ${draw}% draw`;
   const cp = last?.eval_cp ?? latestEvalCp ?? 0;
   document.getElementById('eval-number').textContent = formatEval(cp);
   const barPct = Math.max(4, Math.min(96, wdl.white * 100 + wdl.draw * 50));
   document.getElementById('eval-fill').style.height = `${barPct}%`;
   document.getElementById('eval-label').textContent = formatEval(cp);
   document.getElementById('eval-label').className = `eval-label ${cp < 0 ? 'black-advantage' : ''}`;
-  renderEvalChart();
-}
-
-function renderEvalChart() {
-  const svg = document.querySelector('#eval-chart svg');
-  const history = game.eval_history.filter((item) => item.eval_cp !== null);
-  if (history.length < 2) {
-    svg.innerHTML = '<line x1="0" y1="27" x2="300" y2="27" stroke="#2b3442" stroke-width="1" stroke-dasharray="3 4"/><text x="150" y="22" text-anchor="middle" fill="#586273" font-size="8">Evaluation history builds as you play</text>';
-    return;
-  }
-  const points = history.map((item, index) => {
-    const x = (index / Math.max(1, history.length - 1)) * 300;
-    const clamped = Math.max(-800, Math.min(800, item.eval_cp || 0));
-    const y = 27 - (clamped / 800) * 22;
-    return [x, y];
-  });
-  const polyline = points.map(([x, y]) => `${x},${y}`).join(' ');
-  const area = `M0,27 L${polyline.replaceAll(' ', ' L')} L300,27 Z`;
-  svg.innerHTML = `
-    <defs><linearGradient id="evalGradient" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9b86c" stop-opacity=".18"/><stop offset="1" stop-color="#d9b86c" stop-opacity="0"/></linearGradient></defs>
-    <line x1="0" y1="27" x2="300" y2="27" stroke="#2b3442" stroke-width="1" stroke-dasharray="3 4"/>
-    <path d="${area}" fill="url(#evalGradient)"/>
-    <polyline points="${polyline}" fill="none" stroke="#d9b86c" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
-  `;
 }
 
 function renderLastMove() {
@@ -242,6 +293,8 @@ function renderControls() {
 
 async function refreshAnalysis() {
   if (!game || game.is_game_over) return;
+  const list = document.getElementById('candidate-list');
+  if (list) list.innerHTML = '<span class="hint">Analyzing position…</span>';
   const seq = ++analysisSeq;
   const gameId = game.id;
   try {
@@ -302,6 +355,7 @@ async function submitMove(from, to, promotion) {
     latestAnalysis = null;
     latestEvalCp = null;
     busy = false;
+    syncClocksFromGame();
     renderGame();
     if (game.is_game_over) {
       await handleGameOver();
@@ -330,6 +384,7 @@ async function undo() {
     latestAnalysis = null;
     latestEvalCp = null;
     busy = false;
+    syncClocksFromGame();
     renderGame();
     refreshAnalysis();
   } catch (error) {
@@ -348,6 +403,7 @@ async function redo() {
     latestAnalysis = null;
     latestEvalCp = null;
     busy = false;
+    syncClocksFromGame();
     renderGame();
     if (game.is_game_over) await handleGameOver();
     else refreshAnalysis();
@@ -368,6 +424,9 @@ async function restart() {
     latestAnalysis = null;
     latestEvalCp = null;
     gameOverShownFor = null;
+    orientation = game.player_color || requestedColor;
+    board.setOrientation(orientation);
+    syncClocksFromGame();
     document.getElementById('game-over-modal').hidden = true;
     document.body.classList.remove('modal-open');
     busy = false;
@@ -381,26 +440,45 @@ async function restart() {
   }
 }
 
+async function resign() {
+  if (!game || game.status !== 'in_progress' || busy) return;
+  const ok = window.confirm('Resign this game? The AI wins and the loss is recorded.');
+  if (!ok) return;
+  busy = true;
+  renderGame();
+  try {
+    game = await apiFetch(`/api/games/${game.id}/resign`, { method: 'POST' });
+    busy = false;
+    syncClocksFromGame();
+    renderGame();
+    await handleGameOver();
+    toast('You resigned. Start a new game when ready.', 'info');
+  } catch (error) {
+    busy = false;
+    renderGame();
+    toast(error.message, 'error');
+  }
+}
+
 function resultText() {
-  if (game.status === 'white_win') return 'Victory';
-  if (game.status === 'black_win') return 'Defeat';
+  if (game.status === 'white_win' || game.status === 'black_win') return isPlayerWin() ? 'Victory' : 'Defeat';
   if (game.status === 'draw') return 'Draw';
   if (game.status === 'abandoned') return 'Abandoned';
-  return game.turn === 'white' ? 'Your move' : 'AI to move';
+  return game.turn === playerColor() ? 'Your move' : 'AI to move';
 }
 
 async function handleGameOver() {
   if (gameOverShownFor === game.id) return;
   gameOverShownFor = game.id;
   board.setPosition({ fen: game.fen, legalMoves: [], disabled: true, inCheck: game.in_check, turn: game.turn });
-  const win = game.status === 'white_win';
+  const win = isPlayerWin();
   const draw = game.status === 'draw';
   const title = win ? 'Victory' : draw ? 'Draw' : 'Defeat';
   document.getElementById('result-title').textContent = title;
   document.getElementById('result-glyph').textContent = win ? '♔' : draw ? '½' : '♚';
   document.getElementById('result-glyph').className = `result-glyph ${win ? 'win' : draw ? 'draw' : 'loss'}`;
   document.getElementById('result-eyebrow').textContent = win ? 'Level cleared' : draw ? 'Honourable result' : 'Game complete';
-  const termination = game.termination ? game.termination.replaceAll('_', ' ') : 'game over';
+  const termination = game.termination ? game.termination.replaceAll('_', ' ') : (win || draw ? 'game over' : 'resigned');
   document.getElementById('result-subtitle').textContent = `${termination[0].toUpperCase()}${termination.slice(1)} at move ${Math.ceil(game.moves.length / 2)}. ${win ? 'The next intelligence level is now available.' : draw ? 'Win the level to unlock the next AI.' : 'Win this level to unlock the next AI.'}`;
   const playerMoves = game.moves.filter((move) => move.is_player_move);
   const avg = playerMoves.length
@@ -410,7 +488,7 @@ async function handleGameOver() {
   document.getElementById('result-cpl').textContent = avg;
   document.getElementById('result-accuracy').textContent = playerMoves.length ? `${Math.max(0, Math.min(100, Math.round(100 - avg / 10)))}%` : '—';
   document.getElementById('result-analysis').href = `analysis.html?game=${game.id}`;
-  document.getElementById('result-next').href = win && game.level < 10 ? `game.html?level=${game.level + 1}` : 'levels.html';
+  document.getElementById('result-next').href = win && game.level < 10 ? `game.html?level=${game.level + 1}&color=${playerColor()}` : 'levels.html';
   document.getElementById('result-next').textContent = win && game.level < 10 ? `Play level ${game.level + 1}` : 'Levels';
 
   const unlockNote = document.getElementById('unlock-note');
@@ -431,7 +509,7 @@ async function handleGameOver() {
     const profile = await apiFetch('/api/auth/profile');
     localStorage.setItem('aci_user', JSON.stringify(profile));
   } catch {
-    // Result modal remains useful even if progression refresh fails.
+
   }
   document.getElementById('game-over-modal').hidden = false;
   document.body.classList.add('modal-open');
@@ -440,6 +518,7 @@ async function handleGameOver() {
 document.getElementById('undo-btn').addEventListener('click', undo);
 document.getElementById('redo-btn').addEventListener('click', redo);
 document.getElementById('restart-btn').addEventListener('click', restart);
+document.getElementById('resign-btn')?.addEventListener('click', resign);
 document.getElementById('result-rematch').addEventListener('click', restart);
 document.getElementById('flip-board').addEventListener('click', () => {
   orientation = orientation === 'white' ? 'black' : 'white';

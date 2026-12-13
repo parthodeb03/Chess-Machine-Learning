@@ -1,8 +1,8 @@
 from __future__ import annotations
 
 
-def create_game(client, headers, level=1):
-    response = client.post("/api/games", headers=headers, json={"level": level, "player_color": "white"})
+def create_game(client, headers, level=1, color="white"):
+    response = client.post("/api/games", headers=headers, json={"level": level, "player_color": color})
     assert response.status_code == 201, response.text
     return response.json()
 
@@ -40,6 +40,44 @@ def test_create_game_and_reject_locked_level(client, auth_headers):
     assert game["turn"] == "white"
     assert len(game["legal_moves"]) == 20
     assert game["status"] == "in_progress"
+
+
+def test_black_game_ai_moves_first_and_first_move_by_player(client, auth_headers):
+    game = create_game(client, auth_headers, color="black")
+    assert game["player_color"] == "black"
+    assert game["turn"] == "black"
+    assert len(game["moves"]) == 1
+    assert game["moves"][0]["side"] == "white"
+    assert game["moves"][0]["is_player_move"] is False
+    before = game["moves"][0]["uci"]
+    legal = {move["uci"] for move in game["legal_moves"]}
+    player_uci = next(uci for uci in legal if uci != before)
+    response = client.post(f"/api/games/{game['id']}/move", headers=auth_headers, json={"uci": player_uci})
+    assert response.status_code == 200, response.text
+    state = response.json()
+    assert state["moves"][1]["side"] == "black"
+    assert state["moves"][1]["is_player_move"] is True
+    assert state["turn"] == "black"
+
+
+def test_resign_white_ends_game_with_loss(client, auth_headers):
+    game = create_game(client, auth_headers)
+    response = client.post(f"/api/games/{game['id']}/resign", headers=auth_headers)
+    assert response.status_code == 200, response.text
+    state = response.json()
+    assert state["status"] == "black_win"
+    assert state["result"] == "black_win"
+    assert state["is_game_over"] is True
+    second = client.post(f"/api/games/{game['id']}/resign", headers=auth_headers)
+    assert second.status_code == 409
+
+
+def test_resign_black_ends_game_with_loss(client, auth_headers):
+    game = create_game(client, auth_headers, color="black")
+    response = client.post(f"/api/games/{game['id']}/resign", headers=auth_headers)
+    assert response.status_code == 200, response.text
+    assert response.json()["status"] == "white_win"
+    assert response.json()["is_game_over"] is True
 
 
 def test_illegal_move_is_rejected_without_mutating_game(client, auth_headers):
@@ -125,37 +163,6 @@ def test_lessons_are_valid_and_attempt_is_server_checked(client, auth_headers):
     assert good.json()["score"] == 100
 
 
-def test_import_valid_pgn_is_graded_without_progression(client, auth_headers):
-    pgn = '[Result "1-0"]\n\n1. e4 e5 2. Qh5 Nc6 3. Bc4 Nf6 4. Qxf7# 1-0'
-    before = client.get("/api/levels/progress", headers=auth_headers).json()
-    response = client.post(
-        "/api/games/import-pgn",
-        headers=auth_headers,
-        json={"pgn": pgn, "player_color": "white"},
-    )
-    assert response.status_code == 201, response.text
-    state = response.json()
-    assert state["source"] == "pgn"
-    assert state["status"] == "white_win"
-    assert len(state["moves"]) == 7
-    assert state["moves"][-1]["san"] == "Qxf7#"
-    assert state["moves"][0]["is_player_move"] is True
-    assert state["moves"][1]["is_player_move"] is False
-    analysis = client.get(f"/api/games/{state['id']}/analysis", headers=auth_headers).json()
-    assert analysis["quality_counts"]
-    after = client.get("/api/levels/progress", headers=auth_headers).json()
-    assert after["progress"] == before["progress"]
-
-
-def test_import_invalid_pgn_is_rejected(client, auth_headers):
-    response = client.post(
-        "/api/games/import-pgn",
-        headers=auth_headers,
-        json={"pgn": "[Result \"1-0\"]\n\n1. e4 e5 2. NotAMove", "player_color": "white"},
-    )
-    assert response.status_code == 400
-
-
 def test_analytics_are_derived_from_records(client, auth_headers):
     game = create_game(client, auth_headers)
     client.post(f"/api/games/{game['id']}/move", headers=auth_headers, json={"uci": "e2e4"})
@@ -165,3 +172,47 @@ def test_analytics_are_derived_from_records(client, auth_headers):
     quality = client.get("/api/analytics/move-quality", headers=auth_headers)
     assert quality.status_code == 200
     assert quality.json()["total_moves"] >= 1
+
+
+def test_register_login_and_profile(client):
+    registered = client.post(
+        "/api/auth/register",
+        json={"email": "chess.user1@example.com", "username": "ChessUser1", "password": "password123"},
+    )
+    assert registered.status_code == 201, registered.text
+    token = registered.json()["access_token"]
+    assert registered.json()["user"]["is_guest"] is False
+    profile = client.get("/api/auth/profile", headers={"Authorization": f"Bearer {token}"})
+    assert profile.status_code == 200
+    assert profile.json()["email"] == "chess.user1@example.com"
+    assert profile.json()["username"] == "ChessUser1"
+    logged_in = client.post(
+        "/api/auth/login",
+        json={"email": "chess.user1@example.com", "password": "password123"},
+    )
+    assert logged_in.status_code == 200, logged_in.text
+    login_token = logged_in.json()["access_token"]
+    profile2 = client.get("/api/auth/profile", headers={"Authorization": f"Bearer {login_token}"})
+    assert profile2.status_code == 200
+    assert profile2.json()["id"] == profile.json()["id"]
+
+
+def test_register_duplicate_email_rejected(client):
+    payload = {"email": "dup.user@example.com", "username": "DupUser", "password": "password123"}
+    first = client.post("/api/auth/register", json=payload)
+    assert first.status_code == 201, first.text
+    second = client.post("/api/auth/register", json=payload)
+    assert second.status_code == 409
+
+
+def test_login_wrong_password_rejected(client):
+    registered = client.post(
+        "/api/auth/register",
+        json={"email": "wrongpw.user@example.com", "username": "WrongPwUser", "password": "password123"},
+    )
+    assert registered.status_code == 201, registered.text
+    rejected = client.post(
+        "/api/auth/login",
+        json={"email": "wrongpw.user@example.com", "password": "wrongpassword"},
+    )
+    assert rejected.status_code == 401

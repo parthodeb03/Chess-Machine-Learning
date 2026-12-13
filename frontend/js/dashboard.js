@@ -57,15 +57,14 @@ function recentGames(games) {
     return `<div class="empty-state"><span class="empty-icon">♟</span><h3>No games yet</h3><p>Start at Level 1 and the AI will begin building your player model after the first game.</p><a class="btn btn-gold btn-sm" href="game.html">Play first game</a></div>`;
   }
   return `<div class="game-list">${games.map((game) => {
-    const imported = game.source === 'pgn';
     const playerWon = game.status === 'white_win';
     const playerLost = game.status === 'black_win';
     const resultText = game.status === 'draw' ? 'Draw' : playerWon ? 'Victory' : playerLost ? 'Defeat' : resultLabel(game.status);
     const resultClass = game.status === 'draw' ? 'draw' : playerWon ? 'win' : playerLost ? 'loss' : 'open';
     return `
       <a class="game-row" href="${game.status === 'in_progress' ? `game.html?id=${game.id}` : `analysis.html?game=${game.id}`}">
-        <span class="game-level">${imported ? 'PGN' : `L${game.level}`}</span>
-        <span class="game-row-main"><strong>${imported ? 'Imported PGN' : `AI Level ${game.level}`}</strong><small>${formatDate(game.started_at, true)} · ${game.move_count} moves</small></span>
+        <span class="game-level">L${game.level}</span>
+        <span class="game-row-main"><strong>AI Level ${game.level}</strong><small>${formatDate(game.started_at, true)} · ${game.move_count} moves</small></span>
         <span class="game-result ${resultClass}">${resultText}</span>
         <span class="game-arrow">→</span>
       </a>
@@ -125,57 +124,5 @@ async function loadDashboard() {
     toast(error.message, 'error');
   }
 }
-
-const pgnModal = document.getElementById('pgn-modal');
-const pgnForm = document.getElementById('pgn-form');
-const pgnError = document.getElementById('pgn-error');
-const pgnSubmit = document.getElementById('pgn-submit');
-
-function openPgnModal() {
-  pgnError.hidden = true;
-  pgnError.textContent = '';
-  pgnModal.hidden = false;
-  document.getElementById('pgn-text').focus();
-}
-
-function closePgnModal() {
-  if (pgnSubmit.disabled) return;
-  pgnModal.hidden = true;
-}
-
-document.getElementById('import-pgn-open')?.addEventListener('click', openPgnModal);
-document.getElementById('import-pgn-inline')?.addEventListener('click', openPgnModal);
-document.getElementById('pgn-cancel')?.addEventListener('click', closePgnModal);
-pgnModal?.addEventListener('click', (event) => { if (event.target === pgnModal) closePgnModal(); });
-document.addEventListener('keydown', (event) => {
-  if (event.key === 'Escape' && !pgnModal?.hidden) closePgnModal();
-});
-
-pgnForm?.addEventListener('submit', async (event) => {
-  event.preventDefault();
-  const pgn = document.getElementById('pgn-text').value.trim();
-  if (!pgn) {
-    pgnError.textContent = 'Paste a PGN before importing.';
-    pgnError.hidden = false;
-    return;
-  }
-  pgnError.hidden = true;
-  pgnSubmit.disabled = true;
-  pgnSubmit.textContent = 'Validating & grading…';
-  try {
-    const game = await apiFetch('/api/games/import-pgn', {
-      method: 'POST',
-      body: JSON.stringify({ pgn, player_color: document.getElementById('pgn-color').value }),
-    });
-    toast(`Imported ${game.moves.length} plies`, 'success');
-    location.href = `analysis.html?game=${game.id}`;
-  } catch (error) {
-    pgnError.textContent = error.message;
-    pgnError.hidden = false;
-  } finally {
-    pgnSubmit.disabled = false;
-    pgnSubmit.textContent = 'Import & analyze';
-  }
-});
 
 await loadDashboard();

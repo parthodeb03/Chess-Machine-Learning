@@ -1,4 +1,3 @@
-"""AI context that combines level strategy, ML policy, and search."""
 from __future__ import annotations
 
 import random
@@ -74,8 +73,7 @@ class AIPlayer(MoveStrategy):
                 search_depth=0,
             )
 
-        # Key the noise stream on level+position, not just the position: two
-        # search-based levels in one game must not draw identical noise.
+
         rng = random.Random(_seed(board, level))
         root_bias: dict[str, int] = {}
         noise = int(180 * config.randomness)
@@ -121,8 +119,8 @@ class AIPlayer(MoveStrategy):
             key=lambda item: item[1],
             reverse=True,
         )
-        # A weak level should not always play the model's first choice. Select
-        # from a small candidate window with a temperature-like power.
+
+
         window = ranked[: max(2, min(5, len(ranked)))]
         weights = [max(value, 1e-6) ** 0.5 for _, value in window]
         if sum(weights) <= 0 or rng.random() < randomness / 2:
@@ -147,8 +145,8 @@ class AIPlayer(MoveStrategy):
 
 
 def _seed(board: chess.Board, level: int) -> int:
-    # hashlib instead of hash(): PYTHONHASHSEED randomization would otherwise
-    # make the same position play differently in every server process.
+
+
     import hashlib
 
     digest = hashlib.sha256(f"{board.fen()}|{board.ply()}|{level}".encode()).digest()

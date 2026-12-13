@@ -1,2 +1,1 @@
-# PyTorch neural policy/value experiments (Phase 3+).
 torch>=2.4

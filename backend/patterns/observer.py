@@ -1,4 +1,3 @@
-"""Observer pattern used to decouple completed-game analytics from gameplay."""
 from __future__ import annotations
 
 from collections import defaultdict

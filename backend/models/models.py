@@ -1,9 +1,3 @@
-"""Relational domain model.
-
-The database is intentionally normalized around users, games, level progress,
-learning attempts, and versioned ML artefacts.  Model binaries live on disk;
-the database stores metadata and paths only.
-"""
 from __future__ import annotations
 
 from datetime import datetime, timezone
@@ -91,7 +85,7 @@ class LevelProgress(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
     level_id: Mapped[int] = mapped_column(ForeignKey("levels.id", ondelete="CASCADE"))
-    status: Mapped[str] = mapped_column(String(20), default="locked")  # locked/available/completed
+    status: Mapped[str] = mapped_column(String(20), default="locked")
     attempts: Mapped[int] = mapped_column(Integer, default=0)
     wins: Mapped[int] = mapped_column(Integer, default=0)
     losses: Mapped[int] = mapped_column(Integer, default=0)
@@ -117,6 +111,8 @@ class Game(Base):
     pgn: Mapped[str] = mapped_column(Text, default="")
     fen: Mapped[str] = mapped_column(String(120))
     ai_thinking_ms: Mapped[int] = mapped_column(Integer, default=0)
+    white_ms: Mapped[int] = mapped_column(Integer, default=0)
+    black_ms: Mapped[int] = mapped_column(Integer, default=0)
     redo_stack: Mapped[list[str]] = mapped_column(JSON, default=list)
     started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

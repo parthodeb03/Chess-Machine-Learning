@@ -1,10 +1,3 @@
-"""Personalized player model built from completed games.
-
-This is a transparent statistical opponent model, not a neural network claiming
-abilities it does not have.  It records real move qualities, phases, opening
-patterns, and tactical tags, then derives bounded skill estimates.  Future
-neural personalization can replace the estimator behind the same interface.
-"""
 from __future__ import annotations
 
 from collections import Counter
@@ -77,7 +70,7 @@ class ProfileService:
         endgame_avg = self._avg(phase_cpl["endgame"])
         defense_avg = self._avg(check_losses) if check_losses else avg_cpl
 
-        # Bounded, documented heuristics derived from measured move data.
+
         skills = {
             "attacking": _clamp(100 - avg_cpl / 12 + aggressive_moves * 1.5),
             "defense": _clamp(100 - defense_avg / 10),

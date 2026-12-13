@@ -12,6 +12,16 @@ const summary = document.getElementById('levels-summary');
 
 const GLYPHS = ['♙', '♘', '♗', '♖', '♕', '♔', '♞', '♛', '♜', '♚'];
 
+let chosenSide = 'white';
+const sideNote = document.getElementById('side-note');
+document.querySelectorAll('[data-side]').forEach((button) => {
+  button.addEventListener('click', () => {
+    chosenSide = button.dataset.side;
+    document.querySelectorAll('[data-side]').forEach((b) => b.classList.toggle('active', b === button));
+    if (sideNote) sideNote.textContent = chosenSide === 'black' ? 'AI plays White and moves first. You reply as Black.' : 'You move first as White.';
+  });
+});
+
 function statusLabel(status) {
   return status === 'completed' ? 'Completed' : status === 'available' ? 'Unlocked' : 'Locked';
 }
@@ -86,7 +96,7 @@ async function startLevel(level, activeByLevel) {
   try {
     const game = await apiFetch('/api/games', {
       method: 'POST',
-      body: JSON.stringify({ level, player_color: 'white' }),
+      body: JSON.stringify({ level, player_color: chosenSide }),
     });
     location.href = `game.html?id=${game.id}`;
   } catch (error) {

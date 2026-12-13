@@ -1,4 +1,3 @@
-"""Alembic environment wired to application settings and model metadata."""
 from __future__ import annotations
 
 import sys
@@ -9,12 +8,12 @@ from sqlalchemy import engine_from_config, pool
 
 from alembic import context
 
-# Make the project importable when alembic is run from the repository root.
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from backend.core.config import settings  # noqa: E402
-from backend.database.session import Base  # noqa: E402
-from backend.models import models  # noqa: E402,F401
+from backend.core.config import settings
+from backend.database.session import Base
+from backend.models import models
 
 config = context.config
 config.set_main_option("sqlalchemy.url", settings.database_url)

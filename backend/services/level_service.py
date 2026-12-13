@@ -1,8 +1,3 @@
-"""Service layer for progression rules.
-
-Transparent rule: a level is completed only by winning a game at that level.
-A draw or loss records an attempt but does not unlock the next level.
-"""
 from __future__ import annotations
 
 from datetime import datetime, timezone

@@ -1,4 +1,3 @@
-"""Pydantic request models (input validation at the API boundary)."""
 from __future__ import annotations
 
 from pydantic import BaseModel, Field, field_validator
@@ -33,11 +32,6 @@ class LoginRequest(BaseModel):
 
 class GameCreateRequest(BaseModel):
     level: int = Field(default=1, ge=1, le=10)
-    player_color: str = Field(default="white", pattern="^(white|black)$")
-
-
-class PgnImportRequest(BaseModel):
-    pgn: str = Field(min_length=10, max_length=100_000)
     player_color: str = Field(default="white", pattern="^(white|black)$")
 
 

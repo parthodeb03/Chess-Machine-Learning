@@ -1,9 +1,3 @@
-"""Strategy pattern interface.
-
-The level factory supplies concrete configurations; AIPlayer is the context
-that invokes the configured strategy.  Search and ML policy remain separate
-collaborators.
-"""
 from __future__ import annotations
 
 from abc import ABC, abstractmethod

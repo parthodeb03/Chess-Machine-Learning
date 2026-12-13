@@ -1,9 +1,11 @@
 from __future__ import annotations
 
 import os
+import tempfile
 from pathlib import Path
 
-os.environ["DATABASE_URL"] = "sqlite:///./test_chess_intelligence.db"
+TEST_DB = Path(tempfile.gettempdir()) / "chess_intelligence_test.db"
+os.environ["DATABASE_URL"] = f"sqlite:///{TEST_DB.as_posix()}"
 os.environ["SECRET_KEY"] = "test-secret-key-that-is-long-enough-for-hs256-signing"
 os.environ["STOCKFISH_PATH"] = str(Path("stockfish/stockfish.exe").resolve())
 os.environ["WARM_MODELS"] = "false"
@@ -23,12 +25,13 @@ def client():
         yield test_client
     Base.metadata.drop_all(bind=engine)
     engine.dispose()
-    db_path = Path("test_chess_intelligence.db")
-    if db_path.exists():
-        try:
-            db_path.unlink()
-        except OSError:
-            pass
+    for suffix in ("", "-journal", "-wal", "-shm"):
+        db_path = Path(f"{TEST_DB}{suffix}")
+        if db_path.exists():
+            try:
+                db_path.unlink()
+            except OSError:
+                pass
 
 
 @pytest.fixture()

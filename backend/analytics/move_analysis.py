@@ -1,9 +1,3 @@
-"""Engine-assisted move classification and probability estimates.
-
-Important distinction: move quality is derived from search scores.  Tactical
-tags are descriptive and independent.  Probabilities are *estimates* derived
-from a logistic mapping, not calibrated tournament probabilities.
-"""
 from __future__ import annotations
 
 import math
@@ -39,16 +33,13 @@ THRESHOLDS = [
 
 
 def score_for_player(score_cp: int, player_color: chess.Color) -> int:
-    """Convert a side-to-move score into the mover's perspective."""
+
     return score_cp if player_color == chess.WHITE else -score_cp
 
 
 def estimate_wdl(eval_cp: int, mate: int | None = None) -> dict[str, float]:
-    """Map an evaluation to normalized White/Draw/Black estimates.
 
-    The mapping is deliberately smooth and documented as an estimate.  It is
-    not a trained outcome model and the UI labels it accordingly.
-    """
+
     if mate is not None:
         if mate > 0:
             probs = {"white": 0.995, "draw": 0.004, "black": 0.001}
@@ -64,7 +55,7 @@ def estimate_wdl(eval_cp: int, mate: int | None = None) -> dict[str, float]:
     white = white_raw / total
     black = black_raw / total
     draw = draw_raw / total
-    # Normalize after rounding so the display always sums to 1.0.
+
     white = round(white, 4)
     black = round(black, 4)
     draw = round(1.0 - white - black, 4)
@@ -101,7 +92,7 @@ def _tactical_tags(board_before: chess.Board, move: chess.Move, board_after: che
     elif board_after.is_check() and move.to_square not in board_after.checkers():
         tags.append("discovered_check")
 
-    # Fork: the moved piece attacks at least two valuable enemy targets.
+
     if moved is not None:
         enemy = not moved.color
         targets = [
@@ -116,7 +107,7 @@ def _tactical_tags(board_before: chess.Board, move: chess.Move, board_after: che
         if len(valuable) >= 2:
             tags.append("fork")
 
-    # Pin against the enemy king.
+
     enemy = not board_before.turn
     for square, piece in board_after.piece_map().items():
         if piece.color == enemy and piece.piece_type != chess.KING:
@@ -124,8 +115,7 @@ def _tactical_tags(board_before: chess.Board, move: chess.Move, board_after: che
                 tags.append("pin")
                 break
 
-    # Skewer: a sliding piece attacks a valuable piece with another piece
-    # behind it on the same ray. Kept intentionally conservative.
+
     for square in board_after.attackers(not board_before.turn, move.to_square):
         attacker = board_after.piece_at(square)
         if attacker and attacker.piece_type in {chess.BISHOP, chess.ROOK, chess.QUEEN}:
@@ -135,8 +125,7 @@ def _tactical_tags(board_before: chess.Board, move: chess.Move, board_after: che
                     tags.append("skewer")
                     break
 
-    # Sacrifice heuristic: a minor/rook/queen is left attacked after giving up
-    # material. This is a heuristic, not proof of a sound sacrifice.
+
     if moved and moved.piece_type not in {chess.PAWN, chess.KING}:
         own_value = PIECE_VALUES[moved.piece_type]
         captured_value = PIECE_VALUES[captured.piece_type] if captured else 0
@@ -154,7 +143,7 @@ def _tactical_tags(board_before: chess.Board, move: chess.Move, board_after: che
 
 
 def _has_piece_behind(board: chess.Board, from_square: int, through_square: int) -> bool:
-    """True if a piece lies behind `through_square` on the same ray."""
+
     df = chess.square_file(through_square) - chess.square_file(from_square)
     dr = chess.square_rank(through_square) - chess.square_rank(from_square)
     if df and dr and abs(df) != abs(dr):
@@ -186,11 +175,8 @@ def analyze_played_move(
     time_limit: float = 0.8,
     node_limit: int = 40_000,
 ) -> AnalysisResult:
-    """Score a move before and after it is played.
 
-    The board is not mutated permanently. This routine uses the same bounded
-    search for both sides so centipawn loss is comparable across the game.
-    """
+
     mover = board_before.turn
     pre_engine = SearchEngine(time_limit=time_limit, node_limit=node_limit, quiescence=True)
     best_result = pre_engine.search(board_before, depth)
@@ -210,7 +196,7 @@ def analyze_played_move(
     if mate_before is not None and mate_before > 0 and not board_after.is_checkmate():
         cp_loss = max(cp_loss, 900)
     if mate_before is not None and mate_before < 0 and abs(played_for_mover) < 800:
-        # Already lost; a forced mate against the mover is not their blunder.
+
         cp_loss = min(cp_loss, 200)
 
     quality = _classification(cp_loss)
@@ -219,8 +205,7 @@ def analyze_played_move(
     if forced and quality in {"Inaccuracy", "Mistake", "Blunder"}:
         quality = "Good"
 
-    # Great: the best move is clearly better than every alternative at the
-    # same search depth. The root scores are already available from the search.
+
     if best_move is not None and move == best_move and not forced and best_result.root_scores:
         alternatives = [
             score_for_player(score, board_before.turn)
@@ -231,8 +216,7 @@ def analyze_played_move(
         if second is not None and best_for_mover - second >= 120 and abs(best_for_mover) >= 100:
             quality = "Great"
 
-    # Brilliant: sound-looking material investment and clearly winning. This is
-    # intentionally conservative and documented as a heuristic.
+
     if (
         best_move is not None
         and move == best_move
@@ -251,7 +235,7 @@ def analyze_played_move(
     best_san = board_before.san(best_move) if best_move else None
     played_san = board_before.san(move)
     explanation = _explain(quality, cp_loss, best_san, played_san, tags)
-    # WDL is stored from White's perspective, independent of who moved.
+
     white_eval = post_score_stm if board_after.turn == chess.WHITE else -post_score_stm
     post_mate_stm = mate_in(post_score_stm)
     white_mate = post_mate_stm if board_after.turn == chess.WHITE else (-post_mate_stm if post_mate_stm else None)
@@ -271,12 +255,8 @@ def analyze_played_move(
 
 
 def _is_blind_spot(before: chess.Board, move: chess.Move, after: chess.Board) -> bool:
-    """Conservative tactical-oversight heuristic.
 
-    A blind spot is a large loss where the opponent's obvious reply is a
-    capture or check. It is not a claim that the player failed to see a
-    specific line beyond what the analysis can prove.
-    """
+
     if not after.is_check() and not any(after.is_capture(m) for m in after.legal_moves):
         return False
     return True

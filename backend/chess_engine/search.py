@@ -1,4 +1,3 @@
-"""Minimax with alpha-beta pruning, move ordering, and quiescence search."""
 from __future__ import annotations
 
 import time
@@ -29,12 +28,7 @@ class SearchResult:
 
 
 class SearchEngine:
-    """A deterministic, bounded classical search.
 
-    Determinism is deliberate: level behaviour and benchmark results should be
-    reproducible. Weak levels add controlled randomness in AIPlayer instead of
-    hiding it inside the search.
-    """
 
     def __init__(
         self,
@@ -160,8 +154,8 @@ class SearchEngine:
             return self._quiescence(board, alpha, beta, ply, 0) if self.quiescence_enabled else evaluate(board) * (1 if board.turn else -1)
 
         moves = list(board.legal_moves)
-        # A null-window search is intentionally avoided so that weak depths
-        # remain understandable and reproducible for experiments.
+
+
         moves = self._ordered(board, moves, policy)
         best = -INF
         for move in moves:
@@ -231,7 +225,7 @@ class SearchEngine:
             if board.gives_check(move):
                 score += 1_000
             score += policy.get(move.uci(), 0.0) * 500_000
-            # Prefer central development as a final stable tie-breaker.
+
             target = move.to_square
             center_distance = abs(chess.square_file(target) - 3.5) + abs(chess.square_rank(target) - 3.5)
             score += max(0.0, 7 - center_distance)
@@ -271,7 +265,7 @@ def _clamp_score(score: int) -> int:
 
 
 def mate_in(score_cp: int) -> int | None:
-    """Convert a search score near mate into signed mate distance if present."""
+
     if abs(score_cp) < MATE_SCORE - 1_000:
         return None
     plies = MATE_SCORE - abs(score_cp)

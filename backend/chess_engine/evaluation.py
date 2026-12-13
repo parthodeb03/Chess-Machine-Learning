@@ -1,8 +1,3 @@
-"""Classical chess evaluation used by the minimax engine.
-
-Scores are from White's perspective in centipawns.  They are not presented as
-engine-grade evaluations; the UI labels search evaluations explicitly.
-"""
 from __future__ import annotations
 
 import chess
@@ -105,7 +100,7 @@ def _material(board: chess.Board) -> int:
 
 
 def evaluate(board: chess.Board) -> int:
-    """Return a static evaluation in centipawns from White's perspective."""
+
     if board.is_checkmate():
         return -100_000 if board.turn == chess.WHITE else 100_000
     if board.is_game_over(claim_draw=True):
@@ -135,7 +130,7 @@ def evaluate(board: chess.Board) -> int:
     if bishops[chess.BLACK] >= 2:
         score -= 30
 
-    # Rooks belong on open or half-open files.
+
     for square in board.pieces(chess.ROOK, chess.WHITE):
         file_mask = chess.BB_FILES[chess.square_file(square)]
         if not board.pieces(chess.PAWN, chess.WHITE) & file_mask:
@@ -149,6 +144,6 @@ def evaluate(board: chess.Board) -> int:
 
 
 def evaluate_for_turn(board: chess.Board) -> int:
-    """Evaluation from the side-to-move perspective (negamax convention)."""
+
     value = evaluate(board)
     return value if board.turn == chess.WHITE else -value

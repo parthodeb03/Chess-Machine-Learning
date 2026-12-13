@@ -1,4 +1,3 @@
-"""Service layer for the Learning Academy."""
 from __future__ import annotations
 
 import chess
@@ -95,6 +94,7 @@ class LearningService:
             "demonstration": demonstration,
             "solution_moves": lesson.solution_moves,
             "practice_fen": lesson.practice_fen,
+            "practice_solution": lesson.practice_solution,
             "practice_legal_moves": [
                 {
                     "uci": move.uci(),
@@ -132,7 +132,7 @@ class LearningService:
                 correct_prefix += 1
             board.push(move)
         score = round(correct_prefix / len(expected) * 100, 1) if expected else 0.0
-        # A single first-move exercise is the current lesson format.
+
         passed = len(submitted) >= len(expected) and correct_prefix == len(expected)
         attempt = LessonAttempt(
             user_id=user.id,

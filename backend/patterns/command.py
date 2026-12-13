@@ -1,4 +1,3 @@
-"""Command pattern: every board mutation is an undoable command."""
 from __future__ import annotations
 
 from dataclasses import dataclass, field
@@ -23,8 +22,8 @@ class MoveCommand:
         if not self.board.move_stack:
             return
         if self._snapshot:
-            # Restore from the pre-command move stack rather than assuming one
-            # pop is enough; this keeps the command safe after redo sequences.
+
+
             target = len(self._snapshot)
             while len(self.board.move_stack) > target:
                 self.board.pop()

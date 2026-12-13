@@ -1,18 +1,3 @@
-"""Reproducible baseline move-policy training on CHESS_DATA.csv.
-
-Usage:
-    .venv/Scripts/python.exe -m backend.machine_learning.train_models --sample-size 60000
-
-Design notes:
-- Rows are sampled deterministically across the whole file, not just the first N.
-- Splits are grouped by exact board position hash. This prevents identical
-  positions crossing splits but cannot prevent every near-duplicate position.
-- The dataset has no side-to-move feature. We do not infer it from the target
-  and feed it back as an input (target leakage). The learned policy is therefore
-  a board-to-move prior, not a complete legal move generator.
-- Promotion choices are excluded from the 4096-class target because from/to
-  alone cannot distinguish underpromotion.
-"""
 from __future__ import annotations
 
 import argparse
@@ -46,7 +31,7 @@ TOTAL_ROWS = 2_632_753
 
 
 def load_sample(sample_size: int, seed: int = RANDOM_SEED) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """Stream the CSV and deterministically sample valid, non-promotion rows."""
+
     rng = np.random.default_rng(seed)
     feature_blocks: list[np.ndarray] = []
     label_blocks: list[np.ndarray] = []
@@ -76,7 +61,7 @@ def load_sample(sample_size: int, seed: int = RANDOM_SEED) -> tuple[np.ndarray, 
         dest[valid_idx] = board_codes[rows[valid_idx], to_idx[valid_idx]]
         valid &= (origin != "0") & (origin != "")
         valid &= ~((dest != "0") & (dest != "") & (np.char.startswith(origin.astype(str), "W") == np.char.startswith(dest.astype(str), "W")))
-        # Exclude promotion targets: the label cannot identify Q/R/B/N.
+
         is_pawn = np.char.endswith(origin.astype(str), "P")
         back_rank = np.isin(to_idx, [0, 7, 56, 63])
         valid &= ~(is_pawn & back_rank)
@@ -113,7 +98,7 @@ def load_sample(sample_size: int, seed: int = RANDOM_SEED) -> tuple[np.ndarray, 
 
 
 def top_k_accuracy(y_true: np.ndarray, probabilities: np.ndarray, classes: np.ndarray, k: int) -> float:
-    """Top-k accuracy with probability columns mapped back to class labels."""
+
     if probabilities.shape[1] <= k:
         predictions = classes[np.argmax(probabilities, axis=1)]
         return float(np.mean(predictions == y_true))
@@ -130,9 +115,8 @@ def build_models() -> dict[str, object]:
         "logistic_regression": SGDClassifier(
             loss="log_loss", max_iter=25, tol=1e-3, random_state=RANDOM_SEED, n_jobs=-1,
         ),
-        # Compact forest: the 80-tree/full-depth variant was 65 MB and needed
-        # ~38 s to cold-load, which is unacceptable on a playable level. This
-        # configuration keeps comparable top-1 accuracy at ~12 MB and ~2.5 s.
+
+
         "random_forest": RandomForestClassifier(
             n_estimators=30, max_depth=18, min_samples_leaf=5,
             random_state=RANDOM_SEED, n_jobs=-1, class_weight=None,
@@ -242,11 +226,8 @@ def main() -> None:
         try:
             fit_X, fit_y = X_train, y_train
             if name == "gradient_boosting":
-                # HistGradientBoosting fits one tree per class per iteration.
-                # Fitting all 1,743 observed labels is not deployable for a game
-                # level, so this model is constrained to the 50 most common moves.
-                # The test set remains the full label set and therefore penalizes
-                # every rare move the model cannot represent.
+
+
                 counts = Counter(y_train.tolist())
                 top_labels = [label for label, _ in counts.most_common(50)]
                 keep = np.isin(y_train, top_labels)

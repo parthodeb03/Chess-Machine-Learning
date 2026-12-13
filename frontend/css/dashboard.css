@@ -1,4 +1,4 @@
-/* ---------- Dashboard ---------- */
+
 .hero-panel {
   min-height: 330px;
   display: grid;
@@ -115,7 +115,6 @@
   .rail-node strong { white-space: normal; line-height: 1.2; height: 20px; }
 }
 
-/* ---------- Levels ---------- */
 .page-intro-row { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; margin-bottom: 26px; }
 .page-display { font-size: clamp(33px, 4vw, 48px); line-height: 1.05; margin: 7px 0 10px; letter-spacing: -.025em; }
 .level-rule-card { width: 320px; flex: 0 0 320px; padding: 17px 19px; }
@@ -161,7 +160,6 @@
   .levels-summary { grid-template-columns: repeat(2, 1fr); }
 }
 
-/* ---------- Progress ---------- */
 .progress-track.red span { background: linear-gradient(90deg, #9a5050, var(--red)); }
 .progress-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
 .progress-layout-even { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(320px, .8fr); gap: 16px; }
@@ -200,7 +198,6 @@
   .recommendation-strip { grid-template-columns: 1fr; }
 }
 
-/* ---------- Profile ---------- */
 .profile-hero { display: flex; align-items: center; justify-content: space-between; padding: 27px 30px; overflow: hidden; position: relative; background: radial-gradient(500px 300px at 90% 20%, rgba(217,184,108,.09), transparent 65%), linear-gradient(120deg, #141923, #0f131b); }
 .profile-hero-main { display: flex; align-items: center; gap: 20px; position: relative; z-index: 1; }
 .profile-avatar { width: 72px; height: 72px; flex: 0 0 72px; display: grid; place-items: center; border-radius: 19px; background: linear-gradient(145deg, #ead08d, #b99249); color: #171204; font-family: var(--font-display); font-size: 36px; border: 1px solid rgba(255,255,255,.2); box-shadow: 0 10px 30px rgba(0,0,0,.25); }
@@ -251,7 +248,6 @@
   .profile-skill-list { grid-template-columns: 1fr; }
 }
 
-/* ---------- Settings ---------- */
 .settings-layout { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(290px, .65fr); gap: 16px; align-items: start; }
 .settings-layout > aside { display: flex; flex-direction: column; gap: 16px; }
 .setting-row { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 14px 0; border-bottom: 1px solid var(--line-soft); cursor: pointer; color: var(--text); }
@@ -296,7 +292,4 @@
 @media (max-width: 540px) {
   .theme-grid { grid-template-columns: 1fr; }
 }
-
-
-
 

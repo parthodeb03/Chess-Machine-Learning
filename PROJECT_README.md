@@ -385,7 +385,7 @@ The same `SearchEngine` grades every played move (§9) and powers the `/api/ai/a
 ## 9. Move analysis and quality grading
 
 `backend/analytics/move_analysis.py` runs before and after each move at a bounded depth (default 2,
-0.45 s, 22k nodes during play; depth 1 when grading PGN imports) and derives:
+0.45 s, 22k nodes during play) and derives:
 
 - **Centipawn loss** = best achievable score − score after the played move (mover's perspective),
   with mate-aware adjustments (throwing away a forced mate costs ≥900 cp; being already lost is not
@@ -413,7 +413,7 @@ Progress dashboards, and the player model.
 ## 10. Player modelling and personalization
 
 `backend/services/profile_service.py` updates a transparent **statistical player model** (stored as
-JSON in `PlayerProfile.behavior`) after every completed *played* game (never after PGN imports):
+JSON in `PlayerProfile.behavior`) after every completed *played* game:
 
 - Per-move features aggregated from stored analyses: average centipawn loss overall and by phase
   (opening ≤ move 10; endgame when non-king material < 2200; else middlegame), blunder/mistake
@@ -455,20 +455,20 @@ decide business rules.
 |---|---|
 | `deps.py` | `get_current_user` (HTTPBearer → JWT → user or 401), `user_payload` serializer |
 | `auth.py` | `POST /auth/register`, `POST /auth/login`, `POST /auth/guest`, `GET /auth/profile` |
-| `games.py` | `GET/POST /games`, `POST /games/import-pgn`, `GET /games/{id}`, `POST …/move`, `…/undo`, `…/redo`, `…/restart`, `GET …/analysis`, `GET …/pgn` |
+| `games.py` | `GET/POST /games`, `GET /games/{id}`, `POST …/move`, `…/undo`, `…/redo`, `…/restart`, `GET …/analysis`, `GET …/pgn` |
 | `ai.py` | `GET /ai/difficulty`, `POST /ai/choose-move`, `POST /ai/analyze` (FEN validated with `board.is_valid()`) |
 | `levels.py` | `GET /levels`, `GET /levels/progress` (merges factory configs with per-user progress) |
 | `learning.py` | `GET /lessons/categories`, `GET /lessons`, `GET /lessons/{slug}`, `POST /lessons/{slug}/attempt`, `GET /learning/recommendations`, `GET /learning/progress` |
 | `analytics.py` | `GET /analytics/overview`, `/move-quality`, `/timeline`, `/skills`, `/player/behavior`, `/player/learning/history` — every number aggregated from persisted rows |
 
 Request DTOs (`backend/schemas/requests.py`) validate at the boundary: email/username rules,
-level ∈ 1–10, UCI length 4–5, promotion ∈ {q,r,b,n}, PGN ≤ 100 KB, lesson moves ≤ 12.
+level ∈ 1–10, UCI length 4–5, promotion ∈ {q,r,b,n}, lesson moves ≤ 12.
 
 ### 11.3 Service layer (`backend/services/`)
 
 | File | Responsibilities |
 |---|---|
-| `game_service.py` (483 lines) | The transactional core: game creation (unlock check, White-only milestone), strict PGN import, move play + AI orchestration, undo/redo, restart, state serialization, grading via `_play_and_record`. Domain errors carry HTTP codes (`GameNotFound` 404, `IllegalMove` 422, `GameFinished` 409, `LevelLocked` 403). Boards are always rebuilt and re-validated from stored UCI moves |
+| `game_service.py` (483 lines) | The transactional core: game creation (unlock check, White-only milestone), move play + AI orchestration, undo/redo, restart, state serialization, grading via `_play_and_record`. Domain errors carry HTTP codes (`GameNotFound` 404, `IllegalMove` 422, `GameFinished` 409, `LevelLocked` 403). Boards are always rebuilt and re-validated from stored UCI moves |
 | `level_service.py` | Progression rules: win completes + unlocks next; draw/loss only record attempts; profile totals |
 | `profile_service.py` | Player-model update (§10) |
 | `learning_service.py` | Academy reads, demonstration replay, server-side attempt scoring (legality + correct-prefix scoring against the stored UCI solution), progress, recommendations |
@@ -546,8 +546,7 @@ user}` · `POST /api/auth/login` · `POST /api/auth/guest` (creates a disposable
 `GET /api/auth/profile`.
 
 **Games** — `GET /api/games?limit=` (summaries incl. `source`) · `POST /api/games {level,
-player_color}` → 201 full state · `POST /api/games/import-pgn {pgn, player_color}` → 201
-review-only state · `GET /api/games/{id}` (full state: FEN, turn, legal moves with SAN/promotion,
+player_color}` → 201 full state · `GET /api/games/{id}` (full state: FEN, turn, legal moves with SAN/promotion,
 moves with analyses, eval history, `can_undo/can_redo`, termination, Stockfish flag) ·
 `POST /api/games/{id}/move {uci, promotion?}` (plays the move *and* the AI reply atomically) ·
 `POST …/undo` / `…/redo` / `…/restart` · `GET …/analysis` (eval history, quality counts, average
@@ -591,7 +590,7 @@ dots, last-move and check highlighting, promotion picker overlay, orientation fl
 
 | Page | File(s) | What it does |
 |---|---|---|
-| Dashboard | `index.html` + `dashboard.js` | Stat cards (games, win rate, avg CPL, academy), 10-node level rail, skill snapshot, recent games (PGN imports badged), recommendations, **PGN import modal** |
+| Dashboard | `index.html` + `dashboard.js` | Stat cards (games, win rate, avg CPL, academy), 10-node level rail, skill snapshot, recent games, recommendations |
 | Play | `game.html` + `game.js` (475 lines) | Full game screen: board, captured pieces, move list with quality dots, eval bar + WDL + SVG eval chart, candidate chips (from `/ai/analyze`), undo/redo/restart/flip/PGN export, game-over modal with unlock notice |
 | AI Levels | `levels.html` + `levels.js` | 10 level cards with algorithm/depth/policy tags, your W-L-D per level, resume-or-begin, engine status |
 | Learning Academy | `learning.html` + `learning.js` (388 lines) | Category tracks, filters, recommendations, lesson view with concept, step-through demonstration board, practice board, solution reveal, attempt submission |
@@ -632,16 +631,6 @@ triggers, in the same transaction: `LevelService.record_game_result` (win → co
 profile totals) and `ProfileService.update_after_game` (rebuild behavior JSON from all stored
 move analyses). From then on, Level 9's root bias and the lesson recommender read that model —
 so every completed game measurably changes future opponents and recommendations.
-
-### 16.3 PGN import
-
-`POST /api/games/import-pgn` → parse headers with `chess.pgn` (errors surfaced) → **strict mainline
-validation**: python-chess silently truncates at a bad token, so the service re-tokenizes the move
-text itself (comments/variations/NAGs stripped, headers skipped) and requires *every* token to be a
-legal SAN move — truncation, illegality, custom-FEN (`SetUp`/`FEN` headers), unsupported results,
-and >160 plies are all rejected with 400. Valid games are stored with `source="pgn"`, result from
-the header, each move shallow-graded (depth 1), and — critically — **never** touch progression or
-the player model. The dashboard links imported games straight into the Analysis page.
 
 ### 16.4 Lesson attempt
 
@@ -699,16 +688,14 @@ Server: `.venv/Scripts/uvicorn.exe backend.main:app --host 127.0.0.1 --port 8000
 
 ## 19. Testing
 
-- **Backend pytest (24 tests)** — `backend/tests/`: API flows (register/guest/auth guard, seeded
+- **Backend pytest (25 tests)** — `backend/tests/`: API flows (register/guest/auth guard, seeded
   levels, locked-level creation rejection, illegal-move rejection without mutation, legal move +
   AI reply, undo/redo full-turn semantics, cross-user ownership isolation, AI move legality at
-  every level, mate-position analysis, lesson validity + server-checked attempts, PGN import
-  valid/invalid *and* no-progression guarantee, analytics derivedness); engine units (evaluation
+  every level, mate-position analysis, lesson validity + server-checked attempts, analytics derivedness); engine units (evaluation
   symmetry, mate-in-1 search, search never returns illegal moves, WDL normalization, feature planes/move encoding, python-chess rule fixtures); progression rule (win unlocks, draw does not).
 - **Browser smoke suite** — `tests/e2e/test_smoke.py` (Playwright + system Chrome): dashboard
   renders real API data for a fresh guest; a real `e2e4` move produces an AI reply (2 moves);
-  PGN import lands on the analysis page containing `Qxf7#`; the academy opens a lesson and reveals
-  its solution. Any page error fails the suite.
+  the academy opens a lesson and reveals its solution. Any page error fails the suite.
 - **Static checks** — `node --check` on every frontend module; `compileall` on backend/scripts/tests.
 - **Migration check** — `alembic upgrade head` verified on a scratch database (14 tables incl.
   `alembic_version`, `games.source` present and indexed).

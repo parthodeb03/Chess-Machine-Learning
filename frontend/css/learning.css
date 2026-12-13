@@ -1,4 +1,4 @@
-/* ---------- Learning Academy ---------- */
+
 .academy-intro { align-items: flex-end; }
 .academy-progress-card { width: 280px; flex: 0 0 280px; padding: 18px 20px; }
 .academy-progress-number { font-family: var(--font-display); font-size: 39px; line-height: 1.1; margin: 5px 0 9px; }
@@ -52,7 +52,6 @@
 .lesson-card > p { color: var(--muted); font-size: 9.5px; line-height: 1.5; margin-top: 5px; flex: 1; }
 .lesson-card-foot { display: flex; justify-content: space-between; gap: 6px; border-top: 1px solid var(--line-soft); margin-top: 12px; padding-top: 9px; color: var(--faint); font-size: 8px; }
 
-/* ---------- Lesson detail ---------- */
 .lesson-view { animation: fadeUp .35s var(--ease); }
 .back-link { border: 0; background: none; color: var(--muted); font-size: 10px; cursor: pointer; padding: 0 0 14px; display: inline-flex; align-items: center; gap: 5px; }
 .back-link:hover { color: var(--gold); }
@@ -87,6 +86,19 @@
 .panel-heading h3 { font-size: 18px; }
 .demo-steps { display: flex; flex-direction: column; gap: 0; }
 .demo-step { display: flex; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--line-soft); }
+.demo-controls { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.typed-move { margin-top: 10px; border-top: 1px solid var(--line-soft); padding-top: 10px; }
+.typed-move label { color: var(--faint); font-size: 8px; text-transform: uppercase; letter-spacing: .08em; display: block; margin-bottom: 6px; }
+.typed-row { display: flex; gap: 7px; align-items: center; }
+.typed-row input { flex: 1; min-width: 0; }
+.typed-move small { color: var(--faint); font-size: 8.5px; display: block; margin-top: 6px; }
+.exercise-hint { margin-top: 10px; border: 1px solid rgba(217,184,108,.3); background: var(--gold-soft); color: var(--text-soft); border-radius: 7px; padding: 8px 10px; font-size: 9.5px; }
+.exercise-stats { color: var(--faint); font-size: 8.5px; margin-top: 7px; }
+.key-points-title { font-size: 12px; margin-top: 12px; margin-bottom: 6px; }
+.key-points, .how-to-list { margin: 0 0 10px 16px; color: var(--text-soft); font-size: 10px; line-height: 1.6; }
+.key-points strong { color: var(--gold); }
+.how-to-list { margin-bottom: 0; }
+.next-lesson-row { margin-top: 12px; border-top: 1px solid var(--line-soft); padding-top: 12px; text-align: right; }
 .demo-step:last-child { border-bottom: 0; }
 .demo-step > span { color: #485263; font-family: var(--font-display); font-size: 13px; }
 .demo-step strong { color: var(--text-soft); font-family: "SFMono-Regular", Consolas, monospace; font-size: 10px; }

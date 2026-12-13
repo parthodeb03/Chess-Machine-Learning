@@ -443,38 +443,6 @@ HistGradientBoosting fits one tree per class per iteration, and fitting all obse
 labels made both training and inference impractical for a playable level. Its
 metrics still count misses on the full test label set.
 
-## Sequence: PGN import
-
-```mermaid
-sequenceDiagram
-    participant Browser
-    participant API as games.py
-    participant Service as GameService
-    participant PGN as python-chess PGN
-    participant An as MoveAnalysis
-    participant DB
-
-    Browser->>API: POST /api/games/import-pgn {pgn, player_color}
-    API->>Service: import_pgn(user, pgn, color)
-    Service->>PGN: parse headers + mainline
-    Service->>Service: strict SAN token validation
-    alt invalid token, illegal move, custom FEN, or >160 plies
-      Service-->>API: GameError
-      API-->>Browser: 400 with reason
-    else valid
-      loop every mainline move
-        Service->>An: shallow grade (depth 1)
-        Service->>DB: Move + MoveAnalysis
-      end
-      Service->>DB: Game(source=pgn, result from header)
-      Service-->>API: review-only state
-      API-->>Browser: 201
-    end
-```
-
-Imported games never call level progression or `ProfileService.update_after_game`.
-`source` distinguishes them from played games, and the UI labels them review-only.
-
 ## Lesson validation flow
 
 ```mermaid

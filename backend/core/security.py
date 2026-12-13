@@ -1,4 +1,3 @@
-"""Password hashing and JWT helpers."""
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
@@ -12,8 +11,8 @@ from backend.core.config import settings
 def hash_password(password: str) -> str:
     if len(password) < 8:
         raise ValueError("Password must be at least 8 characters")
-    # bcrypt has a 72-byte input limit; hashing the encoded bytes directly is
-    # intentional and makes the limit explicit rather than failing silently.
+
+
     return bcrypt.hashpw(password.encode("utf-8")[:72], bcrypt.gensalt()).decode("utf-8")
 
 

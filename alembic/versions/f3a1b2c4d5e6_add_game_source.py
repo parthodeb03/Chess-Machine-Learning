@@ -1,10 +1,3 @@
-"""add game source
-
-Revision ID: f3a1b2c4d5e6
-Revises: c8c7d36408a5
-Create Date: 2026-12-10 16:30:00.000000
-
-"""
 from typing import Sequence, Union
 
 from alembic import op

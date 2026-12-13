@@ -49,7 +49,7 @@ export class ChessBoard {
     this.preferences = loadPrefs();
     this._build();
     this.render();
-    // Observer pattern: preference changes propagate to every live board.
+
     this._unsubscribePrefs = subscribePrefs((prefs) => {
       this.preferences = prefs;
       this.render();

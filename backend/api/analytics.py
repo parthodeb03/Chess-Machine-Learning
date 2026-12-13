@@ -1,4 +1,3 @@
-"""Analytics API. Every number comes from persisted games, moves, or lessons."""
 from __future__ import annotations
 
 from collections import Counter

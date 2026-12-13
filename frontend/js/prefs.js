@@ -22,7 +22,6 @@ export function savePrefs(prefs) {
   for (const subscriber of subscribers) subscriber(next);
 }
 
-/** Observer registration used by boards and the settings preview. */
 export function subscribePrefs(callback) {
   subscribers.add(callback);
   return () => subscribers.delete(callback);

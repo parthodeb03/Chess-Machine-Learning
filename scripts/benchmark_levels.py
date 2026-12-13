@@ -1,12 +1,3 @@
-"""Headless adjacent-level match benchmark.
-
-This measures actual results between neighboring level configurations. It does
-not claim an Elo rating: the default sample is intentionally small, and search
-time limits are capped for a practical run.
-
-Usage:
-    .venv/Scripts/python.exe scripts/benchmark_levels.py --games 2 --max-plies 80 --time-limit 0.35
-"""
 from __future__ import annotations
 
 import argparse
@@ -31,7 +22,7 @@ REPORT_DIR = Path("experiments")
 def play_game(white_level: int, black_level: int, max_plies: int, time_limit: float) -> dict:
     board = chess.Board()
     configs = {}
-    # Each color uses its own level throughout the game.
+
     for lvl in (white_level, black_level):
         base = LevelFactory.get(lvl)
         configs[lvl] = replace(base, time_limit=min(base.time_limit, time_limit))
@@ -60,7 +51,7 @@ def play_game(white_level: int, black_level: int, max_plies: int, time_limit: fl
         score = evaluate(board)
         winner = "white" if score >= 150 else "black" if score <= -150 else "draw"
 
-    # Score from the higher level's perspective, using its actual color.
+
     higher = max(white_level, black_level)
     if winner == "draw":
         high_points = 0.5
@@ -95,7 +86,7 @@ def main() -> None:
         high = low + 1
         games = []
         for index in range(max(1, args.games)):
-            # Alternate colors so a first-move advantage cannot masquerade as strength.
+
             if index % 2 == 0:
                 games.append(play_game(low, high, args.max_plies, args.time_limit))
             else:

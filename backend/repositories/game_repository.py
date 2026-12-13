@@ -1,4 +1,3 @@
-"""Repository pattern for game aggregates."""
 from __future__ import annotations
 
 from sqlalchemy import select

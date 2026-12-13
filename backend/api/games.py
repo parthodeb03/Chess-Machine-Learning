@@ -1,4 +1,3 @@
-"""Game API: creation, legal moves, undo/redo, restart, and analysis."""
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -8,7 +7,7 @@ from sqlalchemy.orm import Session
 from backend.api.deps import get_current_user
 from backend.database.session import get_db
 from backend.models.models import Game, User
-from backend.schemas.requests import GameCreateRequest, MoveRequest, PgnImportRequest
+from backend.schemas.requests import GameCreateRequest, MoveRequest
 from backend.services.game_service import GameError, GameService
 
 router = APIRouter(prefix="/api/games", tags=["games"])
@@ -50,21 +49,6 @@ def create_game(
     return GameService(db).state(game)
 
 
-@router.post("/import-pgn", status_code=201)
-def import_pgn(
-    payload: PgnImportRequest,
-    user: User = Depends(get_current_user),
-    db: Session = Depends(get_db),
-):
-    try:
-        service = GameService(db)
-        game = service.import_pgn(user, payload.pgn, payload.player_color)
-        return service.state(game)
-    except GameError as exc:
-        db.rollback()
-        raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
-
-
 @router.get("/{game_id}")
 def get_game(game_id: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     try:
@@ -101,6 +85,15 @@ def undo(game_id: str, user: User = Depends(get_current_user), db: Session = Dep
 def redo(game_id: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     try:
         return GameService(db).redo(user, game_id)
+    except GameError as exc:
+        db.rollback()
+        raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
+
+
+@router.post("/{game_id}/resign")
+def resign(game_id: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    try:
+        return GameService(db).resign(user, game_id)
     except GameError as exc:
         db.rollback()
         raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc

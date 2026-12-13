@@ -1,8 +1,3 @@
-"""Full, reproducible audit of CHESS_DATA.csv.
-
-Run with: .venv/Scripts/python.exe scripts/inspect_dataset.py
-Outputs dataset/reports/dataset_audit.json and DATASET_AUDIT.md.
-"""
 from __future__ import annotations
 
 import json

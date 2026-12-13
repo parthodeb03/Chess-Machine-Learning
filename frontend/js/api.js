@@ -1,5 +1,8 @@
 const TOKEN_KEY = 'aci_token';
 const USER_KEY = 'aci_user';
+const API_BASE = location.protocol === 'file:' || (location.port && location.port !== '8000')
+  ? 'http://127.0.0.1:8000'
+  : '';
 
 export class ApiError extends Error {
   constructor(message, status, detail) {
@@ -40,14 +43,14 @@ export async function apiFetch(path, options = {}) {
   if (options.body && !(options.body instanceof FormData)) {
     headers.set('Content-Type', 'application/json');
   }
-  const response = await fetch(path, { ...options, headers });
+  const response = await fetch(`${API_BASE}${path}`, { ...options, headers });
   if (!response.ok) {
     let detail = `Request failed (${response.status})`;
     try {
       const data = await response.json();
       detail = typeof data.detail === 'string' ? data.detail : JSON.stringify(data.detail || data);
     } catch {
-      // Keep the status-based message for non-JSON failures.
+
     }
     if (response.status === 401) clearSession();
     throw new ApiError(detail, response.status, detail);
@@ -68,17 +71,18 @@ export async function ensureSession() {
       if (error.status !== 401) throw error;
     }
   }
-  return createGuest();
+  location.replace('splash.html');
+  return new Promise(() => {});
 }
 
 export async function createGuest() {
-  const response = await fetch('/api/auth/guest', { method: 'POST' });
+  const response = await fetch(`${API_BASE}/api/auth/guest`, { method: 'POST' });
   if (!response.ok) throw new ApiError('Could not start a guest session', response.status);
   return setSession(await response.json());
 }
 
 export async function login(email, password) {
-  const response = await fetch('/api/auth/login', {
+  const response = await fetch(`${API_BASE}/api/auth/login`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ email, password }),
@@ -91,7 +95,7 @@ export async function login(email, password) {
 }
 
 export async function register(email, username, password) {
-  const response = await fetch('/api/auth/register', {
+  const response = await fetch(`${API_BASE}/api/auth/register`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ email, username, password }),
@@ -105,7 +109,7 @@ export async function register(email, username, password) {
 
 export function logout() {
   clearSession();
-  location.reload();
+  location.href = 'splash.html';
 }
 
 export function escapeHtml(value) {

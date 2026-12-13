@@ -1,4 +1,3 @@
-"""Loads trained move-policy models and exposes legal-move probabilities."""
 from __future__ import annotations
 
 import json
@@ -14,7 +13,7 @@ from backend.machine_learning.features import board_to_features
 
 
 class PolicyService:
-    """Cache models in memory; expose a graceful empty result when absent."""
+
 
     LEVEL_MODELS = {
         1: "decision_tree.joblib",
@@ -92,11 +91,8 @@ class PolicyService:
         return self.predict(board, level).get(move.uci(), 0.0)
 
     def warm_up(self) -> None:
-        """Load policy artifacts in the background after startup.
 
-        This is model loading, not training. It avoids paying a cold disk-load
-        penalty on the player's first move at a level that uses a large model.
-        """
+
         import time
 
         for filename in sorted(set(self.LEVEL_MODELS.values())):

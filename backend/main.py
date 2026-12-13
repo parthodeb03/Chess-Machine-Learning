@@ -1,4 +1,3 @@
-"""FastAPI application entry point."""
 from __future__ import annotations
 
 from contextlib import asynccontextmanager
@@ -7,6 +6,7 @@ from threading import Thread
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from backend.api import ai, analytics, auth, games, learning, levels
@@ -64,4 +64,12 @@ def health():
 
 frontend = Path(ROOT_DIR) / "frontend"
 if frontend.exists():
+
+    @app.get("/", include_in_schema=False)
+    def splash():
+        return FileResponse(
+            frontend / "splash.html",
+            headers={"Cache-Control": "no-store, must-revalidate"},
+        )
+
     app.mount("/", StaticFiles(directory=str(frontend), html=True), name="frontend")

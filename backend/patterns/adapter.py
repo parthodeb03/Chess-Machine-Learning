@@ -1,8 +1,3 @@
-"""Adapter pattern around Stockfish's UCI process.
-
-The rest of the application only sees `StockfishAdapter`.  If no binary is
-configured, `available` is false and callers use the classical search fallback.
-"""
 from __future__ import annotations
 
 from pathlib import Path

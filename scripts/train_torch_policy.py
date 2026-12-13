@@ -1,9 +1,3 @@
-"""Train and evaluate the optional PyTorch move-policy network.
-
-Run after the sample has been prepared by backend.machine_learning.train_models:
-
-    .venv/Scripts/python.exe scripts/train_torch_policy.py
-"""
 from __future__ import annotations
 
 import json

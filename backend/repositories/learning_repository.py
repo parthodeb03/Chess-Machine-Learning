@@ -1,4 +1,3 @@
-"""Repository pattern for the Learning Academy."""
 from __future__ import annotations
 
 from sqlalchemy import select

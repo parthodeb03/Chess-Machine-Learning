@@ -1,4 +1,4 @@
-/* ---------- Live game ---------- */
+
 .game-page { max-width: 1400px; }
 .game-page-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; margin-bottom: 18px; }
 .game-heading h2 { font-size: 26px; margin-top: 4px; }
@@ -24,6 +24,12 @@
 .cap-piece.white { color: #ded7c9; }
 .cap-piece.black { color: #202631; text-shadow: 0 0 1px rgba(255,255,255,.2); }
 .capture-empty { color: var(--faint); font-size: 8px; text-transform: uppercase; letter-spacing: .09em; }
+.game-clock { flex: 0 0 auto; font-family: "SFMono-Regular", Consolas, monospace; font-size: 12px; font-weight: 700; color: var(--muted); background: rgba(255,255,255,.03); border: 1px solid var(--line-soft); border-radius: 6px; padding: 3px 8px; min-width: 52px; text-align: center; }
+.game-clock.active { color: var(--gold); border-color: rgba(217,184,108,.45); background: var(--gold-soft); }
+.resign-btn { color: #e08a8a; border-color: rgba(215,120,120,.35); }
+.resign-btn:hover:not(:disabled) { color: #f0a3a3; border-color: rgba(215,120,120,.5); }
+.side-picker { display: flex; gap: 6px; align-items: center; margin-bottom: 16px; }
+.side-picker .filter-chip.active { color: var(--gold); background: var(--gold-soft); border-color: rgba(217,184,108,.25); }
 .thinking-pill { display: flex; align-items: center; gap: 5px; color: var(--gold); font-size: 9px; border: 1px solid rgba(217,184,108,.2); background: var(--gold-soft); border-radius: 100px; padding: 3px 8px; }
 .thinking-pill i { width: 5px; height: 5px; border-radius: 50%; background: var(--gold); animation: pulse 1s infinite; }
 @keyframes pulse { 50% { opacity: .25; transform: scale(.7); } }
@@ -69,8 +75,6 @@
 .wdl-black { background: #222936; border: 1px solid #3e485a; }
 .player-prob { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line-soft); color: var(--muted); font-size: 9.5px; }
 .player-prob strong { color: var(--gold); font-family: var(--font-display); font-size: 19px; font-weight: 500; }
-.eval-chart { margin-top: 8px; height: 48px; }
-.eval-chart svg { width: 100%; height: 100%; overflow: visible; }
 .estimate-note { border-top: 1px solid var(--line-soft); margin-top: 10px; padding-top: 9px; color: var(--faint); font-size: 8.5px; line-height: 1.5; }
 .explanation-text { color: var(--text-soft); font-size: 11px; line-height: 1.62; min-height: 36px; }
 .candidate-block { margin-top: 12px; border-top: 1px solid var(--line-soft); padding-top: 10px; }
@@ -128,7 +132,6 @@
 .result-actions { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
 .unlock-note { color: var(--gold); border-top: 1px solid var(--line-soft); margin-top: 16px; padding-top: 12px; font-size: 10.5px; }
 
-/* ---------- Game analysis page ---------- */
 .analysis-page-grid { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 18px; align-items: start; }
 .analysis-games-panel { padding: 15px; position: sticky; top: 106px; }
 .analysis-games-panel h3 { font-size: 16px; margin: 2px 0 12px; }
@@ -156,7 +159,6 @@
 .chart-title { display: flex; justify-content: space-between; align-items: center; margin-bottom: 9px; }
 .chart-title strong { font-size: 10.5px; }
 .chart-title span { color: var(--faint); font-size: 8.5px; }
-.eval-graph { width: 100%; height: 160px; }
 .quality-breakdown { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-bottom: 20px; }
 .quality-row { display: grid; grid-template-columns: 64px 1fr 28px; gap: 8px; align-items: center; margin-bottom: 6px; }
 .quality-row span { color: var(--muted); font-size: 9px; }
@@ -182,7 +184,7 @@
 }
 @media (max-width: 1080px) {
   .board-panel { position: static; }
-  .game-layout { grid-template-columns: 1fr; }
+
   .game-side { display: grid; grid-template-columns: 1fr 1fr; align-items: start; }
   .moves-panel { grid-column: span 2; }
   .level-detail { grid-column: span 2; }
@@ -207,7 +209,6 @@
   .analysis-main-panel { padding: 16px; }
 }
 
-/* ---------- Analysis detail extras ---------- */
 .analysis-top-actions { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; justify-content: flex-end; }
 .chart-wdl { display: flex; align-items: center; gap: 14px; border-top: 1px solid var(--line-soft); padding-top: 8px; margin-top: 2px; color: var(--muted); font-size: 8.5px; }
 .chart-wdl span { display: flex; align-items: center; gap: 4px; }
