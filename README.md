@@ -53,7 +53,7 @@ The SQLite database file `chess_intelligence.db` is created in the project root 
 
 ### Chess gameplay
 - FastAPI backend with **python-chess as the sole authority on legality**.
-- Human plays White against the AI; every move is validated server-side.
+- Human chooses White or Black before a game; every move is validated server-side.
 - Castling, en passant, promotion, check, checkmate, stalemate, draw detection, threefold/fivefold repetition, fifty/seventy-five move rules, and insufficient material are handled by python-chess.
 - Persistent games, move records, PGN, undo/redo of complete turns, restart, and resumption from the database.
 - Responsive drag-free click chessboard with legal move dots, captures, check highlighting, promotion picker, captured pieces, move list, and evaluation bar.
@@ -85,6 +85,56 @@ After every completed game the backend replays the stored moves and updates:
 - style aggression.
 
 This is a transparent **statistical opponent model (v1)**, not a neural network. Recommendations use these measured skills plus actual lesson completion.
+
+#### How the AI learns your moves (step by step)
+
+Two different learning systems exist in this project. Keep them apart:
+
+1. **The six policy models** (Decision Tree, Logistic Regression, Random Forest, MLP, PyTorch) learn from the dataset `CHESS_DATA.csv` only. Nobody trains them during a game. They learn offline, once, from 39,991 sampled positions (see *Models explained* below). At play time they only guess which move a human probably plays in a position.
+2. **The player model** learns from *you*, after each finished game. This is the learning that changes the opponent. It is plain counting and simple formulas — no neural network, no training loop.
+
+The player-model steps, exactly as the code does them (`backend/services/profile_service.py`, called from `backend/services/game_service.py` when a game ends — mate, draw, or resign):
+
+1. The server rebuilds your board move by move from the stored moves of that one finished game.
+2. For each of *your* moves only (AI moves are skipped for the statistics, but they still advance the board), it reads the saved move grade: centipawn loss, quality label (Best, Mistake, Blunder, …), and tactical tags.
+3. It counts, for that game: average centipawn loss; blunder + blind-spot rate; mistake + inaccuracy rate; the average loss in the opening (first 10 full moves), middlegame, and endgame (total non-king material below 2,200 counts as endgame); the average loss on moves made while your king was under attack; how often your moves were captures, checks, or checkmates (the aggressive share); and your opening moves in SAN text.
+4. It turns those counts into six skill scores from 0 to 100 with fixed formulas. Bad averages lower the score. Examples: defence = 100 − (average loss under attack ÷ 10); tactics = 100 − (blunder rate × 100) − (mistake rate × 25); openings and endgames = 100 − (phase average loss ÷ 8). All scores are clamped to the 0–100 range.
+5. The result is merged into one JSON value on your profile row (`player_profiles.behavior`): `games_analyzed`, `avg_centipawn_loss`, blunder/mistake rates, quality and tag counts, the last 100 opening moves, phase losses, the six skills, and `style.aggression`. Lesson attempts are *not* part of this value; they live in their own tables and are read separately.
+
+How the learned model is then used:
+
+- **Level 9 (The Profiler) only.** Before the search chooses a move, `AIPlayer._adaptive_bias` (`backend/ai/player.py`) adds a small score bonus to moves that attack your weak measured area: checks get a bonus when your defence score is below 60, and captures get a bonus (scaled by the captured piece value) when your tactics score is below 60. Levels 1–8 and 10 never read the player model. If you have played fewer than 3 games, the bonus is 0 — the AI does not pretend to know you yet.
+- **Lesson recommendations.** `LearningService.recommendations` (`backend/services/learning_service.py`) sorts the six skill areas from lowest to highest and offers an unfinished Beginner lesson from your weakest area first (up to 4 suggestions), with the reason shown. Lesson scores from the exercise board also update `player_skill_stats` separately.
+- **Progress and profile pages.** The same JSON feeds the skills chart, phase centipawn-loss trend, and most-common-mistake summary.
+
+Honest limits: the model only updates after a *finished* game (wins, losses, draws, resigns) and only from that game's graded moves. It does not adjust mid-game, it does not store your clock habits, and opening history is capped at the last 100 moves. It is descriptive counting, not machine learning in the training sense.
+
+#### How the code works, folder by folder
+
+Startup: `backend/main.py` creates tables if missing, seeds the 10 levels and 12 lessons (`backend/seed.py` plays every lesson line through python-chess and fails loudly if a line is illegal), starts a background thread that loads the model files into memory, serves the `frontend/` pages, and closes the Stockfish process on shutdown.
+
+| Folder | Job |
+|---|---|
+| `backend/api/` | Thin HTTP layer. Reads JSON, checks the token (`deps.py`), calls a service, sends JSON back. Files: `auth.py`, `games.py`, `ai.py`, `levels.py`, `learning.py`, `analytics.py`. |
+| `backend/services/` | Business rules and database transactions. `game_service.py` (create game, play move, AI reply, undo/redo, resign, finish), `level_service.py` (win unlocks next level), `profile_service.py` (player model above), `learning_service.py` (lessons, checking answers, skill stats, recommendations). |
+| `backend/repositories/` | The only layer that writes SQL: users, games, levels/progress, lessons/attempts/skills. |
+| `backend/models/models.py` | The 13 database tables (see *Sign-in and sign-up database* below). |
+| `backend/schemas/requests.py` | Request shapes checked at the edge (email and username rules, level 1–10, move length). |
+| `backend/core/` | Settings (`config.py`, reads `.env`) and password/token helpers (`security.py`: bcrypt hashes, JWT issue/check). |
+| `backend/database/session.py` | Database engine, session factory, and the per-request session. |
+| `backend/chess_engine/` | Board scoring (material, piece-square tables, king safety) and search (negamax, alpha-beta pruning, quiescence capture-only checks). No database access. |
+| `backend/ai/` | `levels.py` — one `LevelConfig` per level in `LevelFactory`; `player.py` — `AIPlayer.choose`: Stockfish if level 10 and available, policy-only choice at level 1, otherwise search with policy scores, level randomness, and the Level 9 player-model bonus. |
+| `backend/analytics/move_analysis.py` | Grades every move (yours and the AI's): searches before and after the move, computes centipawn loss, the quality label, tactical tags (fork, pin, sacrifice, …), the White/Draw/Black estimate, and a short text explanation. Runs at a small fixed depth so a move stays fast. |
+| `backend/machine_learning/` | `features.py` — board to 768 numbers and move class coding; `policy.py` — loads model files lazily, caches them, and returns scores only for legal moves; `torch_policy.py` — PyTorch adapter; `train_models.py` — offline training (never at startup). |
+| `backend/patterns/` | Small reusable designs: Strategy (`LevelConfig`, `MoveStrategy`), Factory (`LevelFactory`), Command (`MoveCommand`, used for undoable moves), State (`GameState` game lifecycle), Adapter (Stockfish process), Observer seam (frontend preferences in `prefs.js`). |
+| `frontend/` | 9 pages (`splash`, `index`, `game`, `levels`, `learning`, `analysis`, `progress`, `profile`, `settings`), hand-written CSS, and vanilla ES-module JavaScript with no build step. `api.js` holds the token and makes all requests; `auth.js` holds shared sign-in/sign-up checks; `chessboard.js` draws the board and highlights legal moves; `game.js` owns the game page (turn text, win estimate bar, timers, resign); `layout.js` owns the sidebar and account panel. |
+| `alembic/versions/` | Saved database changes, applied in order (`alembic upgrade head`). |
+| `scripts/` | Offline tools only: dataset audit, model re-evaluation, level benchmark. Nothing here runs at startup. |
+| `backend/tests/`, `tests/e2e/` | 28 backend tests plus the Chrome browser smoke suite. |
+
+One move, end to end: the game page sends UCI text (for example `e2e4`) with your token → `POST /api/games/{id}/move` → the service rebuilds the board from stored moves, checks legality and turn with python-chess, grades your move, asks `AIPlayer` for a reply (it also checks that reply is legal), grades the reply → if the game ended, level progress and the player model are updated → everything commits in one transaction → the server returns the full game state and the page redraws from it. The page keeps no copy of the truth.
+
+Chess position text used here: **FEN** is one text line that stores a full position (pieces, turn, castling rights). **UCI** is a short move text, for example `e2e4` (from square, to square) and `e7e8q` for a promotion. **SAN** is the normal chess notation, for example `Nf3` or `Qxh5+`.
 
 ### Learning Academy
 - Six categories: attacking, defensive, tactics, openings, endgames, strategy.
@@ -130,7 +180,7 @@ strength or win-probability claims.
 - Normalized SQLAlchemy schema with indexes and referential integrity.
 - Alembic initial migration.
 - JWT authentication, bcrypt password hashing, guest sessions, and per-user resource ownership.
-- 25 backend tests passing, plus a real Chrome browser smoke suite.
+- 28 backend tests passing, plus a real Chrome browser smoke suite.
 
 ---
 
@@ -191,16 +241,18 @@ CHESS-INTELLIGENCE/
 │   └── tests/                  # pytest suite
 ├── frontend/
 │   ├── index.html              # dashboard
-│   ├── game.html               # play
+│   ├── game.html               # play (board, timers, resign, evaluation bar)
 │   ├── levels.html             # ten levels
 │   ├── learning.html           # academy
 │   ├── analysis.html           # game review
 │   ├── progress.html           # skill and CPL trends
 │   ├── profile.html            # player model
 │   ├── settings.html           # local preferences
-│   ├── css/                    # design system + board/learning/analysis
+│   ├── css/                    # design system + board/learning/analysis/splash
 │   └── js/                     # ES modules, shared board, API client
-├── alembic/                    # initial schema migration
+├── alembic/                    # database migrations (run: alembic upgrade head)
+├── docs/                       # architecture diagrams and roadmap
+├── PROJECT_README.md           # long technical reference (second README)
 ├── dataset/reports/            # measured audit outputs
 ├── experiments/                # model comparison reports
 ├── scripts/                    # audit, training, re-evaluation, benchmarks
@@ -357,7 +409,7 @@ deployed configurations. A credible rating needs a much larger, uncapped run.
 python -m pytest backend/tests -q
 ```
 
-Current result: **25 passed**. The suite covers authentication boundaries, guest sessions, game creation, locked levels, illegal moves, legal moves and AI reply, undo/redo, ownership isolation, AI legality, mate analysis, WDL normalization, lesson validation, analytics, level unlocking, feature encoding, and known rules fixtures.
+Current result: **28 passed**. The suite covers authentication boundaries, guest sessions, game creation, locked levels, illegal moves, legal moves and AI reply, undo/redo, ownership isolation, AI legality, mate analysis, WDL normalization, lesson validation, analytics, level unlocking, feature encoding, black-side games, and resign.
 
 Browser smoke tests (server must be running):
 

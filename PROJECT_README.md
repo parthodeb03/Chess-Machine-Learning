@@ -63,13 +63,13 @@ At a glance:
 
 | | |
 |---|---|
-| Frontend | 8 static HTML pages, vanilla ES modules, hand-written CSS (~4,100 lines JS/CSS/HTML) |
+| Frontend | 9 static HTML pages, vanilla ES modules, hand-written CSS (~4,100 lines JS/CSS/HTML) |
 | Backend | FastAPI + SQLAlchemy 2.0, layered API → Service → Repository → Models |
 | Chess | python-chess rules; custom negamax alpha-beta + quiescence; Stockfish 17.1 UCI adapter |
 | ML | 6 dataset-trained move-policy models (5 scikit-learn + 1 PyTorch), 768-feature board encoding |
 | Data | `CHESS_DATA.csv`: 2,632,753 rows × 66 columns (409.9 MB) |
 | Database | SQLite locally (`chess_intelligence.db`), PostgreSQL-ready via Alembic |
-| Tests | 24 backend pytest tests + a Playwright/Chrome browser smoke suite |
+| Tests | 28 backend pytest tests + a Playwright/Chrome browser smoke suite |
 
 Total first-party code (Python + JS + CSS + HTML, excluding `.venv`): **~9,600 lines**.
 
@@ -98,7 +98,7 @@ ML Project - 2/
 ├── docs/
 │   ├── ARCHITECTURE.md            # Mermaid diagrams, patterns, ER, risk register (522 lines)
 │   └── ROADMAP.md                 # phase checklist + verification log
-├── alembic/                       # 2 revisions: c8c7d36408a5 (initial), f3a1b2c4d5e6 (games.source)
+├── alembic/                       # 3 revisions: c8c7d36408a5 (initial), f3a1b2c4d5e6 (games.source), a7b3c9d2e4f6 (game clocks)
 ├── scripts/
 │   ├── inspect_dataset.py         # full CSV audit → dataset/reports/
 │   ├── train_torch_policy.py      # PyTorch policy training → trained_models/pytorch_policy.pt
@@ -110,7 +110,7 @@ ML Project - 2/
 │   ├── seed.py                    # idempotent seed: 10 levels, 6 categories, 12 validated lessons
 │   ├── core/                      # config.py (settings), security.py (bcrypt + JWT)
 │   ├── database/session.py        # engine, SessionLocal, get_db dependency, create_tables()
-│   ├── models/models.py           # 12 SQLAlchemy tables (see §12)
+│   ├── models/models.py           # 13 SQLAlchemy tables (see §12)
 │   ├── schemas/requests.py        # Pydantic request validation
 │   ├── api/                       # 6 routers: auth, games, ai, levels, learning, analytics (+ deps.py)
 │   ├── services/                  # game_service, level_service, profile_service, learning_service
@@ -143,9 +143,9 @@ ML Project - 2/
 | ML (classical) | scikit-learn: DecisionTree, SGD log-loss, RandomForest, HistGradientBoosting, MLP | All trained on the same 768-feature encoding |
 | ML (neural) | PyTorch 2.15 (CPU) MLP 768→512→512→4096 | Optional dependency (`requirements-torch.txt`); app degrades cleanly without it |
 | Data | pandas + NumPy streaming ingestion of the 410 MB CSV | Chunked reads; full-file audit in ~308 s |
-| ORM / DB | SQLAlchemy 2.0 + Alembic; SQLite default, PostgreSQL-ready | 12 normalized tables; model binaries stay on disk |
+| ORM / DB | SQLAlchemy 2.0 + Alembic; SQLite default, PostgreSQL-ready | 13 normalized tables; model binaries stay on disk |
 | Auth | bcrypt password hashing + HS256 JWT (`PyJWT`) | 7-day tokens; guest accounts supported |
-| Tests | pytest + FastAPI `TestClient`; Playwright (system Chrome) | 24 backend tests + 4-step browser smoke suite |
+| Tests | pytest + FastAPI `TestClient`; Playwright (system Chrome) | 28 backend tests + 4-step browser smoke suite |
 
 ---
 
@@ -157,7 +157,7 @@ client is **stateless-but-sessionful**: it holds a JWT in `localStorage` and re-
 authoritative state from REST responses after every mutation.
 
 ```
-┌──────────────────────────── Browser (8 static pages, ES modules) ────────────────────────────┐
+┌──────────────────────────── Browser (9 static pages, ES modules) ────────────────────────────┐
 │  index · game · levels · learning · analysis · progress · profile · settings                  │
 │  api.js (fetch + JWT) · layout.js (sidebar/auth modal) · chessboard.js · prefs.js (observer)  │
 └──────────────────────────────────────┬───────────────────────────────────────────────────────┘
@@ -749,6 +749,6 @@ the API layer.
 
 ---
 
-*Last verified against the codebase: server health OK with Stockfish detected; 24 backend tests and
+*Last verified against the codebase: server health OK with Stockfish detected; 28 backend tests and
 the browser smoke suite passing; all figures above taken from `experiments/`, `trained_models/`, and
 `dataset/reports/` artifacts.*
