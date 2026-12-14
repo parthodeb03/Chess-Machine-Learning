@@ -98,13 +98,13 @@ working code and a successful check.
 - [ ] PostgreSQL CI verification.
 
 ## Phase 9 — Finalization 🚧
-- [x] Backend pytest suite (25 passing).
+- [x] Backend pytest suite (28 passing).
 - [x] JavaScript syntax checks.
 - [x] Chrome browser smoke suite.
 - [x] Headless adjacent-level match benchmark (small sample; not Elo).
 - [x] Dataset audit report.
 - [x] Model comparison report.
-- [x] README with exact setup/run/test commands.
+- [x] PROJECT_README.md (the only README) with exact setup/run/test commands.
 - [ ] Full browser E2E tests.
 - [ ] Statistically credible level calibration and all five academic experiments.
 - [ ] Deployment hardening and production PostgreSQL run.
@@ -145,7 +145,7 @@ working code and a successful check.
 
 | Check | Result |
 |---|---|
-| Backend pytest suite | 25 passed |
+| Backend pytest suite | 28 passed |
 | Browser smoke suite | Chrome: dashboard, move, lesson |
 | PyTorch policy | 2.48% top-1 / 6.68% top-3, 2.76M parameters |
 | Adjacent-level benchmark | 18 games, 2/pair; higher level favored everywhere except L3 vs L4 (0.00, one deterministic line — unverified); not an Elo claim |

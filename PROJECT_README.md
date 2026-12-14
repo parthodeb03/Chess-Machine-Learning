@@ -1,11 +1,12 @@
 # Adaptive Chess Intelligence Platform — Complete Project Documentation
 
-> **Second README for this repository.** The short-form [`README.md`](README.md) is the quick-start
-> guide. **This document is the full technical reference**: it explains, end to end, how the entire
-> project works — every module, the architecture, the dataset, all six ML models, the design
-> patterns, the database, the API, the frontend, and the workflows. Every claim here is grounded in
-> the code as it exists today; where the system has real limitations, they are stated plainly rather
-> than smoothed over.
+> **This is the only README for this repository.** It is the complete project document: the quick
+> start, how to run the app, how to watch the database, and the full technical reference. It explains,
+> end to end, how the entire project works — every module, the architecture, the dataset, all six ML
+> models, the ten AI levels, the design patterns, the database, the API, the frontend, and the
+> workflows. Every claim here is grounded in the code as it exists today; where the system has real
+> limitations, they are stated plainly rather than smoothed over. If you only read one part, read
+> [Quick start](#quick-start-how-to-run-the-project) and [§1](#1-what-the-project-is).
 >
 > Deeper companions: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) (diagrams and risk register) ·
 > [`docs/ROADMAP.md`](docs/ROADMAP.md) (phase checklist and verification log) ·
@@ -15,6 +16,9 @@
 ---
 
 ## Table of contents
+
+- [Quick start — how to run the project](#221-quick-start--how-to-run-the-project)
+- [How to watch the database](#222-how-to-watch-the-database-see-the-stored-data)
 
 1. [What the project is](#1-what-the-project-is)
 2. [Repository map](#2-repository-map)
@@ -63,15 +67,15 @@ At a glance:
 
 | | |
 |---|---|
-| Frontend | 9 static HTML pages, vanilla ES modules, hand-written CSS (~4,100 lines JS/CSS/HTML) |
+| Frontend | 9 static HTML pages (splash + 8 app pages), vanilla ES modules, hand-written CSS |
 | Backend | FastAPI + SQLAlchemy 2.0, layered API → Service → Repository → Models |
 | Chess | python-chess rules; custom negamax alpha-beta + quiescence; Stockfish 17.1 UCI adapter |
 | ML | 6 dataset-trained move-policy models (5 scikit-learn + 1 PyTorch), 768-feature board encoding |
 | Data | `CHESS_DATA.csv`: 2,632,753 rows × 66 columns (409.9 MB) |
 | Database | SQLite locally (`chess_intelligence.db`), PostgreSQL-ready via Alembic |
 | Tests | 28 backend pytest tests + a Playwright/Chrome browser smoke suite |
+| Entry page | Splash page at `/` (`frontend/splash.html`): Sign in, Create account, Continue as guest |
 
-Total first-party code (Python + JS + CSS + HTML, excluding `.venv`): **~9,600 lines**.
 
 ---
 
@@ -79,8 +83,8 @@ Total first-party code (Python + JS + CSS + HTML, excluding `.venv`): **~9,600 l
 
 ```
 ML Project - 2/
-├── README.md                      # short guide: quick start, levels, limitations
-├── PROJECT_README.md              # ← this document (complete technical reference)
+├── PROJECT_README.md              # ← this document (the only README: quick start + full reference)
+├── chess_intelligence.db          # SQLite database file, created on first start (ignored by git)
 ├── CHESS_DATA.csv                 # 409.9 MB, 2,632,753 rows — the ML dataset (see §5)
 ├── requirements.txt               # FastAPI, python-chess, SQLAlchemy, sklearn, pandas, …
 ├── requirements-dev.txt           # pytest, httpx, playwright
@@ -122,11 +126,13 @@ ML Project - 2/
 │   ├── machine_learning/          # features.py, policy.py, torch_policy.py, train_models.py
 │   └── tests/                     # conftest.py, test_api.py, test_chess.py, test_levels.py
 └── frontend/
-    ├── index.html  game.html  levels.html  learning.html
+    ├── splash.html  index.html  game.html  levels.html  learning.html
     ├── analysis.html  progress.html  profile.html  settings.html
     ├── css/                         # style.css (design tokens/layout), dashboard.css,
-    │                                # chessboard.css, learning.css, analysis.css
-    └── js/                          # api.js, layout.js, chessboard.js, prefs.js + 7 page modules
+    │                                # chessboard.css, learning.css, analysis.css, splash.css
+    └── js/                          # api.js, layout.js, chessboard.js, prefs.js, auth.js,
+                                     # splash.js + 7 page modules (dashboard, game, levels,
+                                     # learning, analysis, progress, profile, settings)
 ```
 
 ---
@@ -157,8 +163,8 @@ client is **stateless-but-sessionful**: it holds a JWT in `localStorage` and re-
 authoritative state from REST responses after every mutation.
 
 ```
-┌──────────────────────────── Browser (9 static pages, ES modules) ────────────────────────────┐
-│  index · game · levels · learning · analysis · progress · profile · settings                  │
+┌──────────────────────────── Browser (9 static pages incl. splash, ES modules) ───────────────┐
+│  splash · index · game · levels · learning · analysis · progress · profile · settings        │
 │  api.js (fetch + JWT) · layout.js (sidebar/auth modal) · chessboard.js · prefs.js (observer)  │
 └──────────────────────────────────────┬───────────────────────────────────────────────────────┘
                                        │ HTTP/JSON (Bearer JWT)
@@ -169,7 +175,7 @@ authoritative state from REST responses after every mutation.
 │ ├──────────── Service layer (backend/services/) ────┤  business rules, transactions           │
 │ │  GameService · LevelService · ProfileService · LearningService                              │
 │ ├──────────── Repository layer (backend/repositories/)┤  all SQL lives here                    │
-│ ├──────────── Domain models (backend/models/) ──────┤  12 tables (users…training_history)     │
+│ ├──────────── Domain models (backend/models/) ──────┤  13 tables (users…training_history)     │
 │ └─ Cross-cutting: patterns/ · chess_engine/ · analytics/ · machine_learning/ · ai/            │
 └──────┬──────────────────┬──────────────────┬──────────────────────┬──────────────────────────┘
        │ SQLAlchemy       │ python-chess     │ joblib / torch.load  │ UCI subprocess
@@ -266,10 +272,10 @@ identical split.
 | Model | Config | Top-1 | Top-3 | Top-5 | Macro F1 | ms/row | Size | Serves level |
 |---|---|---:|---:|---:|---:|---:|---:|---|
 | Decision Tree | depth 22, `min_samples_leaf=3` | 1.31% | 3.13% | 4.30% | 0.0028 | 0.04 | 854 KB | 1 |
-| Logistic Regression | `SGDClassifier(loss="log_loss")`, 25 iter | **3.82%** | **8.50%** | **12.04%** | 0.0107 | 0.12 | 9.4 MB | 2 |
-| Random Forest | **compact**: 30 trees, depth 18, leaf ≥5 | 2.37% | 4.96% | 6.37% | 0.0071 | 0.35 | 11.8 MB | 3 |
+| Logistic Regression | `SGDClassifier(loss="log_loss")`, 25 iter | **3.82%** | **8.50%** | **12.04%** | 0.0107 | 0.12 | 9.6 MB | 2 |
+| Random Forest | **compact**: 30 trees, depth 18, leaf ≥5 | 2.37% | 4.96% | 6.37% | 0.0071 | 0.35 | 12.1 MB | 3 |
 | Gradient Boosting | HistGB, 8 iter, **top-50 classes only** | 3.13% | 6.50% | 8.74% | 0.0024 | 0.10 | 249 KB | — (see below) |
-| sklearn MLP | (256,) hidden, early stopping | 2.96% | 6.71% | 10.19% | 0.0122 | 0.10 | 14.2 MB | 5, 6 |
+| sklearn MLP | (256,) hidden, early stopping | 2.96% | 6.71% | 10.19% | 0.0122 | 0.10 | 14.6 MB | 5, 6 |
 | **PyTorch MLP** | 768→512→512→4096, dropout 0.15, AdamW, 24 epochs | 2.48% | 6.68% | 8.95% | 0.0110 | 0.08 | 10.5 MB | 7, 8 |
 
 Full per-model records: [`experiments/MODEL_COMPARISON.md`](experiments/MODEL_COMPARISON.md) and
@@ -302,6 +308,49 @@ levels 1–8 to artifacts; levels 9–10 use no policy (adaptive search / Stockf
 Every training run also writes a `ModelVersion` + `TrainingHistory` row to the database, so the
 Profile page's model-history panel and `/api/player/learning/history` show what was trained, on
 which split, with which metrics.
+
+### 6.4 Each model in plain words (what it does, and how the app uses it)
+
+All six learned models predict the same thing: given a board position, which move is most likely.
+None of them decides legality — python-chess does that — and none of them predicts who will win.
+The dataset has no game results, so no win-probability model can be trained from it (see §5.3).
+
+- **Decision Tree (Level 1).** The simplest model. It picks moves from the single most likely
+  pattern it learned, with extra randomness added on purpose so a beginner does not face identical
+  replies every game. No board search is used at this level.
+- **Logistic Regression (Level 2).** Gives a score for every move, then a shallow 1-ply search
+  checks the immediate result.
+- **Random Forest (Level 3).** Many decision trees voting together, reduced to a compact 30-tree
+  version so the model file and loading time stay practical for a web game. Search depth is 2.
+- **Gradient Boosting (saved, not served).** Training this type of model needs one tree per move
+  class per round, so it was limited to the 50 most common moves to stay usable. In head-to-head
+  test games its guidance made Level 4 search choose losing lines, so Level 4 now plays with search
+  only and this artifact is kept only as a training record. Its test scores still count every
+  missed rare move (see §6.2).
+- **MLP, scikit-learn (Levels 5–6).** A small neural network (a network of simple math units that
+  learns patterns from examples) trained with scikit-learn. Its move scores guide a 3-ply search
+  with quiescence (extra capture-only checking so the engine does not stop in the middle of a tactic).
+- **PyTorch MLP (Levels 7–8).** A larger neural network trained with PyTorch on CPU. Same role as
+  the MLP above, with deeper search (Level 7: depth 3; Level 8: depth 4) and less added randomness.
+- **Classical search (all levels, and every move grade).** `backend/chess_engine/` evaluates
+  positions with material values, piece-square tables, bishop-pair and rook-file bonuses, then
+  searches with negamax + alpha-beta pruning and quiescence. This search, not the learned models,
+  is what makes moves tactically sound at Levels 4–9. Every played move is also graded by this
+  search (§9).
+- **Statistical player model (Level 9, and lesson advice).** Not a neural network. See §10 and §10.1.
+- **Stockfish (Level 10).** The external Stockfish 17.1 program, called through its text control
+  protocol (UCI) when `stockfish/stockfish.exe` is present. If it is absent or fails, Level 10
+  falls back to the built-in deep search, and the health check at `/api/health` reports
+  `stockfish_available` as true or false.
+- **Level progression is not a model.** Winning a level unlocks the next one. A draw or a loss
+  records the attempt but does not unlock it. These are rules enforced by the server
+  (`backend/services/level_service.py`), not predictions, and the levels are configurations to test
+  against — not Elo ratings (Elo is a rating system used to compare player strength).
+
+Model files live in `trained_models/` (`.joblib` for scikit-learn, `.pt` for PyTorch). The database
+stores only their metadata and training history (`model_versions`, `training_history` tables), never
+the binaries. Models load lazily on first use and are warmed in a background thread after startup;
+training never runs at startup.
 
 ---
 
@@ -431,6 +480,57 @@ labelled a neural network — the interface (`ProfileService.update_after_game`)
 estimator can replace the formulas later without touching callers. Skill scores are heuristics over
 measured move quality, **not Elo ratings**, and the API returns a `note` saying exactly that.
 
+### 10.1 How the AI learns your moves, step by step
+
+Two different learning systems exist in this project. Keep them apart:
+
+1. **The six policy models** (§6) learn from the dataset `CHESS_DATA.csv` only. Nobody trains them
+   during a game. They learn offline, once, from 39,991 sampled positions. At play time they only
+   guess which move a human probably plays in a position.
+2. **The player model** (this section) learns from *you*, after each finished game. This is the
+   learning that changes the opponent. It is plain counting and simple formulas — no neural
+   network, no training loop.
+
+The player-model steps, exactly as the code does them (`backend/services/profile_service.py`, called
+from `backend/services/game_service.py` when a game ends — mate, draw, or resign):
+
+1. The server rebuilds your board move by move from the stored moves of that one finished game.
+2. For each of *your* moves only (AI moves are skipped for the statistics, but they still advance
+   the board), it reads the saved move grade: centipawn loss, quality label (Best, Mistake, Blunder, …),
+   and tactical tags.
+3. It counts, for that game: average centipawn loss; blunder + blind-spot rate; mistake +
+   inaccuracy rate; the average loss in the opening (first 10 full moves), middlegame, and endgame
+   (total non-king material below 2,200 counts as endgame); the average loss on moves made while
+   your king was under attack; how often your moves were captures, checks, or checkmates (the
+   aggressive share); and your opening moves in SAN text (see Glossary).
+4. It turns those counts into six skill scores from 0 to 100 with fixed formulas. Bad averages lower
+   the score. Examples: defence = 100 − (average loss under attack ÷ 10); tactics = 100 −
+   (blunder rate × 100) − (mistake rate × 25); openings and endgames = 100 − (phase average loss ÷ 8).
+   All scores are clamped (held) to the 0–100 range.
+5. The result is merged into one JSON value on your profile row (`player_profiles.behavior`):
+   `games_analyzed`, `avg_centipawn_loss`, blunder/mistake rates, quality and tag counts, the last
+   100 opening moves, phase losses, the six skills, and `style.aggression`. Lesson attempts are
+   *not* part of this value; they live in their own tables and are read separately (§12).
+
+How the learned model is then used:
+
+- **Level 9 (The Profiler) only.** Before the search chooses a move, `AIPlayer._adaptive_bias`
+  (`backend/ai/player.py`) adds a small score bonus to moves that attack your weak measured area:
+  checks get a bonus when your defence score is below 60, and captures get a bonus (scaled by the
+  captured piece value) when your tactics score is below 60. Levels 1–8 and 10 never read the player
+  model. If you have played fewer than 3 games, the bonus is 0 — the AI does not pretend to know you yet.
+- **Lesson recommendations.** `LearningService.recommendations`
+  (`backend/services/learning_service.py`) sorts the six skill areas from lowest to highest and
+  offers an unfinished Beginner lesson from your weakest area first (up to 4 suggestions), with the
+  reason shown. Lesson scores from the exercise board also update `player_skill_stats` separately.
+- **Progress and profile pages.** The same JSON feeds the skills chart, phase centipawn-loss trend,
+  and most-common-mistake summary.
+
+Honest limits: the model only updates after a *finished* game (wins, losses, draws, resigns) and
+only from that game's graded moves. It does not adjust mid-game, it does not store your clock habits,
+and opening history is capped at the last 100 moves. It is descriptive counting, not machine learning
+in the training sense.
+
 ---
 
 ## 11. Backend layers and module reference
@@ -455,7 +555,7 @@ decide business rules.
 |---|---|
 | `deps.py` | `get_current_user` (HTTPBearer → JWT → user or 401), `user_payload` serializer |
 | `auth.py` | `POST /auth/register`, `POST /auth/login`, `POST /auth/guest`, `GET /auth/profile` |
-| `games.py` | `GET/POST /games`, `GET /games/{id}`, `POST …/move`, `…/undo`, `…/redo`, `…/restart`, `GET …/analysis`, `GET …/pgn` |
+| `games.py` | `GET/POST /games`, `GET /games/{id}`, `POST …/move`, `…/undo`, `…/redo`, `…/restart`, `…/resign`, `GET …/analysis`, `GET …/pgn` |
 | `ai.py` | `GET /ai/difficulty`, `POST /ai/choose-move`, `POST /ai/analyze` (FEN validated with `board.is_valid()`) |
 | `levels.py` | `GET /levels`, `GET /levels/progress` (merges factory configs with per-user progress) |
 | `learning.py` | `GET /lessons/categories`, `GET /lessons`, `GET /lessons/{slug}`, `POST /lessons/{slug}/attempt`, `GET /learning/recommendations`, `GET /learning/progress` |
@@ -468,7 +568,7 @@ level ∈ 1–10, UCI length 4–5, promotion ∈ {q,r,b,n}, lesson moves ≤ 12
 
 | File | Responsibilities |
 |---|---|
-| `game_service.py` (483 lines) | The transactional core: game creation (unlock check, White-only milestone), move play + AI orchestration, undo/redo, restart, state serialization, grading via `_play_and_record`. Domain errors carry HTTP codes (`GameNotFound` 404, `IllegalMove` 422, `GameFinished` 409, `LevelLocked` 403). Boards are always rebuilt and re-validated from stored UCI moves |
+| `game_service.py` | The transactional core: game creation (unlock check; you may play as White or as Black — as Black the AI plays White and makes the opening move), move play + AI orchestration, undo/redo, restart, resign, clocks (`white_ms`/`black_ms`), state serialization, grading via `_play_and_record`. Domain errors carry HTTP codes (`GameNotFound` 404, `IllegalMove` 422, `GameFinished` 409, `LevelLocked` 403). Boards are always rebuilt and re-validated from stored UCI moves |
 | `level_service.py` | Progression rules: win completes + unlocks next; draw/loss only record attempts; profile totals |
 | `profile_service.py` | Player-model update (§10) |
 | `learning_service.py` | Academy reads, demonstration replay, server-side attempt scoring (legality + correct-prefix scoring against the stored UCI solution), progress, recommendations |
@@ -484,10 +584,10 @@ queries can be optimized or swapped without touching business logic.
 
 ## 12. Database schema
 
-12 tables (`backend/models/models.py`), created by Alembic revision `c8c7d36408a5`; `f3a1b2c4d5e6`
-adds `games.source` (`"ai"` | `"pgn"`, default `"ai"`, indexed). SQLite locally; the same models run
-on PostgreSQL via `DATABASE_URL`. (That is 12 application tables; with Alembic's own
-`alembic_version` table a migrated database holds 13.)
+13 application tables (`backend/models/models.py`), created by Alembic revision `c8c7d36408a5`;
+`f3a1b2c4d5e6` adds `games.source` (`"ai"` | `"pgn"`, default `"ai"`, indexed); `a7b3c9d2e4f6` adds the
+game clocks `games.white_ms` / `games.black_ms`. SQLite locally; the same models run on PostgreSQL
+via `DATABASE_URL`. With Alembic's own `alembic_version` table a migrated database holds 14 tables.
 
 | Table | Purpose / key fields |
 |---|---|
@@ -495,7 +595,7 @@ on PostgreSQL via `DATABASE_URL`. (That is 12 application tables; with Alembic's
 | `player_profiles` | 1:1 with user; level progress counters, `behavior` JSON (player model) |
 | `levels` | Seeded definitions: slug, title, algorithm, description, config JSON, sort order |
 | `level_progress` | Per user×level (unique): status locked/available/completed, W/L/D, attempts, timestamps |
-| `games` | UUID id, user, level, `source`, player color, status (State pattern names), result, PGN text, current FEN, redo stack JSON, AI thinking ms |
+| `games` | UUID id, user, level, `source`, player color (`white`/`black`), status (State pattern names), result, PGN text, current FEN, redo stack JSON, AI thinking ms, elapsed clocks `white_ms`/`black_ms` |
 | `moves` | Per game+ply (unique): SAN/UCI, FEN before/after, side, `is_player_move`, quality, cp_loss, eval_cp |
 | `move_analysis` | 1:1 with move: best UCI/evals, cp loss, quality, tactical tags JSON, WDL JSON, explanation |
 | `lesson_categories` | 6 seeded tracks (attacking, defensive, tactics, openings, endgames, strategy) |
@@ -507,6 +607,65 @@ on PostgreSQL via `DATABASE_URL`. (That is 12 application tables; with Alembic's
 Integrity rules worth noting: deleting a user cascades to profile/games/progress/attempts/skills;
 deleting a game cascades to moves and their analyses; `(game_id, ply)` and `(user_id, level_id)`
 uniques make duplicate recording impossible at the DB level.
+
+### 12.1 Sign-in and sign-up database (accounts)
+
+Accounts are stored in the same relational database as games and lessons. The default is a local
+SQLite file; PostgreSQL works through the same settings value (§17, §22.1 step 2).
+
+Where it lives:
+
+- Engine and sessions: `backend/database/session.py` (`Base`, the SQLAlchemy engine, and the
+  per-request `get_db` dependency). Table definitions: `backend/models/models.py`. All user SQL
+  goes through `backend/repositories/user_repository.py`; the API layer (`backend/api/auth.py`)
+  and the token check (`backend/api/deps.py`) sit above it.
+- Default connection string in code: `sqlite:///<project-root>/chess_intelligence.db`
+  (`backend/core/config.py`); `.env.example` shows `sqlite:///./chess_intelligence.db`. To use
+  PostgreSQL instead, set `DATABASE_URL=postgresql+psycopg://user:password@host:5432/chess_intelligence`
+  in `.env`, install the PostgreSQL driver already listed in `requirements.txt`, and run
+  `alembic upgrade head`.
+- Tables are also auto-created at startup in development (`seed_database()` calls
+  `create_tables()`), and `python -m backend.seed` can be run by hand. Migrations live in
+  `alembic/versions/` (initial schema, then `games.source`, then game clocks). The SQLite data
+  file and test database files are ignored by git (`*.db` in `.gitignore`); database code under
+  `backend/database/` is normal tracked source.
+
+The `users` table (one row per account, guest or registered):
+
+| Column | Meaning |
+|---|---|
+| `id` | Integer primary key |
+| `email` | Unique, indexed. Stored lower-cased and trimmed. Sign-up is rejected with HTTP 409 if the email already exists |
+| `username` | Unique, indexed. Sign-up is rejected with HTTP 409 if the name is taken |
+| `hashed_password` | bcrypt hash of the password — the plain password is never stored. Passwords must be at least 8 characters (sign-up returns HTTP 422 otherwise) |
+| `is_guest` | True for automatically created guest sessions, false for registered accounts |
+| `created_at` | Account creation time (UTC) |
+
+Related tables for an account: `player_profiles` (one-to-one with `users`; display name,
+current/highest level, win/loss/draw totals, and the JSON `behavior` player model), `games`,
+`level_progress`, `lesson_attempts`, and `player_skill_stats`. Deleting a user cascades to their
+profile, games, progress, attempts, and skills. Every game, lesson, and analytics query is scoped
+to the signed-in user's id, so one account cannot read another account's records (an unknown game
+id returns HTTP 404, not another player's game).
+
+Sign-in flow:
+
+| Step | What happens |
+|---|---|
+| Sign up | `POST /api/auth/register` with email, username, password. The server checks for duplicate email/username (HTTP 409), hashes the password with bcrypt, creates the `users` row plus its `player_profiles` row plus the 10 level-progress rows, and returns a token. The browser forms are **Create account** on the splash page (`frontend/splash.html` + `frontend/js/splash.js`) and in the sign-in modal (`frontend/js/layout.js`). |
+| Sign in | The splash page calls `POST /api/auth/login` with email and password. Unknown email and wrong password both return the same HTTP 401 message. Level progress rows are ensured, then a token is returned. |
+| Guest | `POST /api/auth/guest` creates a throwaway account (`guest-…@local.invalid`, `is_guest` true) when the visitor clicks **Continue as guest** on the splash page. The token is kept in browser local storage. |
+| Token | A JWT (HS256, signed with `SECRET_KEY`) carrying the user id, valid 7 days by default (`ACCESS_TOKEN_EXPIRE_MINUTES=10080`). The page sends it as `Authorization: Bearer …`. `backend/api/deps.py` verifies it on protected endpoints and returns HTTP 401 when it is missing, expired, or for a deleted user. `GET /api/auth/profile` returns the current account plus profile summary. |
+| Sign out | Browser-side only (the token is discarded). There is no server-side token list, so a token stays valid until it expires — treat tokens like passwords and keep `SECRET_KEY` secret and long. |
+
+Set a strong `SECRET_KEY` in `.env` before any shared deployment; the built-in development default
+must not be used outside local testing. Password hashing and token helpers live in
+`backend/core/security.py`.
+
+Tests: the suite creates a temporary SQLite file in the system temp folder
+(`backend/tests/conftest.py`) and deletes it after the run. Tests never touch your real database.
+`backend/tests/test_api.py` covers guest sessions, sign-up then sign-in then profile, duplicate
+sign-up rejection, wrong-password rejection, and protected endpoints returning HTTP 401 without a token.
 
 ---
 
@@ -546,11 +705,16 @@ user}` · `POST /api/auth/login` · `POST /api/auth/guest` (creates a disposable
 `GET /api/auth/profile`.
 
 **Games** — `GET /api/games?limit=` (summaries incl. `source`) · `POST /api/games {level,
-player_color}` → 201 full state · `GET /api/games/{id}` (full state: FEN, turn, legal moves with SAN/promotion,
-moves with analyses, eval history, `can_undo/can_redo`, termination, Stockfish flag) ·
+player_color}` → 201 full state. Play as White (you move first) or Black (`player_color: "black"`:
+the AI plays White and makes the opening move at creation, then it is your turn; the board is
+oriented to your colour) · `GET /api/games/{id}` (full state: FEN, turn, legal moves with
+SAN/promotion, moves with analyses, eval history, `can_undo/can_redo`, elapsed clocks
+`white_ms`/`black_ms`, termination, Stockfish flag) ·
 `POST /api/games/{id}/move {uci, promotion?}` (plays the move *and* the AI reply atomically) ·
-`POST …/undo` / `…/redo` / `…/restart` · `GET …/analysis` (eval history, quality counts, average
-CPL) · `GET …/pgn` (PGN download, `application/x-chess-pgn`).
+`POST …/undo` / `…/redo` / `…/restart` · `POST …/resign` (confirm in the UI; ends the game now,
+records a loss for your colour, stops both clocks; HTTP 409 if already finished) ·
+`GET …/analysis` (eval history, quality counts, average CPL) ·
+`GET …/pgn` (PGN download, `application/x-chess-pgn`).
 
 **AI** — `GET /api/ai/difficulty` (level table + which model files exist + Stockfish flag) ·
 `POST /api/ai/choose-move {fen, level}` (stateless move choice) · `POST /api/ai/analyze {fen,
@@ -590,10 +754,11 @@ dots, last-move and check highlighting, promotion picker overlay, orientation fl
 
 | Page | File(s) | What it does |
 |---|---|---|
+| Splash (entry) | `splash.html` + `splash.js` + `splash.css` | Landing at `/`: Sign in, Create account, and Continue as guest; sign-in calls `POST /api/auth/login`, guest calls `POST /api/auth/guest` (§12.1) |
 | Dashboard | `index.html` + `dashboard.js` | Stat cards (games, win rate, avg CPL, academy), 10-node level rail, skill snapshot, recent games, recommendations |
-| Play | `game.html` + `game.js` (475 lines) | Full game screen: board, captured pieces, move list with quality dots, eval bar + WDL + SVG eval chart, candidate chips (from `/ai/analyze`), undo/redo/restart/flip/PGN export, game-over modal with unlock notice |
+| Play | `game.html` + `game.js` | Full game screen: board, captured pieces, move list with quality dots, eval bar + WDL + SVG eval chart, candidate chips (from `/ai/analyze`), undo/redo/restart/flip/PGN export, Resign (with confirm + result modal), elapsed clocks that count up only for the side to move, game-over modal with unlock notice |
 | AI Levels | `levels.html` + `levels.js` | 10 level cards with algorithm/depth/policy tags, your W-L-D per level, resume-or-begin, engine status |
-| Learning Academy | `learning.html` + `learning.js` (388 lines) | Category tracks, filters, recommendations, lesson view with concept, step-through demonstration board, practice board, solution reveal, attempt submission |
+| Learning Academy | `learning.html` + `learning.js` | Category tracks, filters, recommendations, lesson view with concept, step-through demonstration board, practice board, solution reveal, attempt submission |
 | Analysis | `analysis.html` + `analysis.js` | Per-game review: quality distribution, CPL, tactical tags, move-by-move grading with best-move explanations; PGN games labelled review-only |
 | Progress | `progress.html` + `progress.js` | Skill bars, per-phase CPL, CPL-over-time SVG chart, lesson progress by category |
 | Profile | `profile.html` + `profile.js` | Identity, behavioral-model summary (opening frequencies, tags, quality mix), model-training history |
@@ -601,7 +766,7 @@ dots, last-move and check highlighting, promotion picker overlay, orientation fl
 
 Styling: `frontend/css/style.css` defines design tokens (dark palette, gold accent, Inter/Playfair
 type, radii/shadows) plus layout; `dashboard.css`, `chessboard.css`, `learning.css`,
-`analysis.css` are page-scoped. Board themes switch via a `data-board-theme` attribute. All
+`analysis.css`, `splash.css` are page-scoped. Board themes switch via a `data-board-theme` attribute. All
 user/API text is escaped before insertion (`escapeHtml`) — the UI never trusts server strings as HTML.
 
 ---
@@ -613,7 +778,7 @@ user/API text is escaped before insertion (`escapeHtml`) — the UI never trusts
 1. Player clicks a legal target on `game.js`'s board (targets come from the last state response —
    the client cannot offer an illegal move, and the server re-checks anyway).
 2. `POST /api/games/{id}/move` → `GameService.play_player_move`: loads the game, rebuilds the board
-   from stored UCIs (validating every step), checks turn = White and move ∈ legal moves (422 otherwise,
+   from stored UCIs (validating every step), checks it is the player's turn (White or Black, by `player_color`) and move ∈ legal moves (422 otherwise,
    no mutation).
 3. `_play_and_record` grades the move (pre/post search, §9), executes it through `MoveCommand`,
    appends `Move` + `MoveAnalysis`, regenerates PGN.
@@ -632,7 +797,25 @@ profile totals) and `ProfileService.update_after_game` (rebuild behavior JSON fr
 move analyses). From then on, Level 9's root bias and the lesson recommender read that model —
 so every completed game measurably changes future opponents and recommendations.
 
+### 16.3 Side choice, clocks, and resign
+
+On the Levels page, choose Play as White or Black before you start. As White you move first. As
+Black the AI plays White and makes the opening move when the game is created
+(`POST /api/games` with `player_color: "black"`), then it is your turn; the board is oriented to
+your chosen colour (the flip button still works). Each player strip shows an elapsed clock (`m:ss`)
+that counts up only for the side to move: it starts and stops automatically after every move,
+switches sides when the turn changes, and stops at game over. Elapsed values are stored on the
+game as `white_ms` / `black_ms`. The Resign button asks for confirmation, then
+`POST /api/games/{id}/resign` ends the game instantly, records a loss against the AI's colour,
+stops both clocks, and shows the result modal; resigning a finished game is rejected (HTTP 409).
+
 ### 16.4 Lesson attempt
+
+Lessons are interactive: the exercise board accepts clicks or a typed move (for example `a1a8`),
+the Hint button gives two levels of clue (first the piece, then the destination square) and hint
+use and mistakes are counted beside the exercise, the guided demonstration board offers Previous,
+Next, and Play all controls, and the concept panel lists key points and how to use the lesson.
+After a correct solution the Next lesson button opens the following lesson.
 
 The lesson page loads a server-replayed demonstration (each SAN step re-parsed, FEN-after computed
 server-side) and a practice position with its legal moves. On submit, `LearningService` replays the
@@ -643,7 +826,7 @@ solution; the correct prefix earned is always reported honestly.
 ### 16.5 Offline ML pipeline
 
 `scripts/inspect_dataset.py` (full audit, ~308 s) → `python -m backend.machine_learning.train_models
---sample-size 60000` (streams/validates/samples the CSV, writes the `.npz`, trains 5 sklearn models,
+--sample-size 40000` (streams/validates/samples the CSV, writes the `.npz`, trains 5 sklearn models,
 writes artifacts + `metadata.json` + `MODEL_COMPARISON.md`, registers runs in the DB) →
 `scripts/evaluate_saved_models.py` (re-measures with corrected label mapping; trains top-50 GB) →
 `scripts/train_torch_policy.py` (24 epochs on the same split → `pytorch_policy.pt`, metrics, DB rows)
@@ -666,7 +849,7 @@ frontend; single-threaded, lock-guarded engine access; `weights_only=True` model
 **Known hardening gaps (honest):** the dev `SECRET_KEY` default, no rate limiting, no HTTPS/cookie/
 CSRF story (Bearer-in-localStorage is a deliberate local-dev tradeoff), weak email validation
 (structural only), and SQLite concurrency limits. Treat this as a development system, not a
-production deployment. Full notes: `README.md` §Security notes and the risk register in
+production deployment. The full security notes are in §22.3 below; see also the risk register in
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
 ---
@@ -676,7 +859,7 @@ production deployment. Full notes: `README.md` §Security notes and the risk reg
 | Script | Command | Effect |
 |---|---|---|
 | Dataset audit | `.venv/Scripts/python.exe scripts/inspect_dataset.py` | Streams all 2.63M rows; writes `dataset/reports/dataset_audit.json` + `DATASET_AUDIT.md` |
-| Baseline training | `.venv/Scripts/python.exe -m backend.machine_learning.train_models --sample-size 60000` | Builds the grouped sample, trains DT/LR/RF/GB/MLP, writes `trained_models/*.joblib`, `metadata.json`, `experiments/MODEL_COMPARISON.*`, DB registry rows |
+| Baseline training | `.venv/Scripts/python.exe -m backend.machine_learning.train_models --sample-size 40000` (code default is 60000) | Builds the grouped sample, trains DT/LR/RF/GB/MLP, writes `trained_models/*.joblib`, `metadata.json`, `experiments/MODEL_COMPARISON.*`, DB registry rows |
 | Re-evaluation | `.venv/Scripts/python.exe scripts/evaluate_saved_models.py` | Re-measures saved models on the cached split; (re)trains top-50 gradient boosting |
 | PyTorch training | `.venv/Scripts/python.exe scripts/train_torch_policy.py` | 24 epochs on the cached split → `pytorch_policy.pt` + `pytorch_metrics.json` + `TORCH_POLICY.md` + DB rows (requires the `.npz` from baseline training) |
 | Level benchmark | `.venv/Scripts/python.exe scripts/benchmark_levels.py --games 2 --max-plies 80 --time-limit 0.35` | Headless adjacent matches → `experiments/level_benchmark.json/.md` (supports `--pairs 3,4` for selective re-runs) |
@@ -688,11 +871,13 @@ Server: `.venv/Scripts/uvicorn.exe backend.main:app --host 127.0.0.1 --port 8000
 
 ## 19. Testing
 
-- **Backend pytest (25 tests)** — `backend/tests/`: API flows (register/guest/auth guard, seeded
+- **Backend pytest (28 tests)** — `backend/tests/`: API flows (register/guest/auth guard, seeded
   levels, locked-level creation rejection, illegal-move rejection without mutation, legal move +
   AI reply, undo/redo full-turn semantics, cross-user ownership isolation, AI move legality at
   every level, mate-position analysis, lesson validity + server-checked attempts, analytics derivedness); engine units (evaluation
-  symmetry, mate-in-1 search, search never returns illegal moves, WDL normalization, feature planes/move encoding, python-chess rule fixtures); progression rule (win unlocks, draw does not).
+  symmetry, mate-in-1 search, search never returns illegal moves, WDL normalization, feature
+  planes/move encoding, python-chess rule fixtures); progression rule (win unlocks, draw does not);
+  black-side games (AI opens, then your turn) and resign (§16.3).
 - **Browser smoke suite** — `tests/e2e/test_smoke.py` (Playwright + system Chrome): dashboard
   renders real API data for a fresh guest; a real `e2e4` move produces an AI reply (2 moves);
   the academy opens a lesson and reveals its solution. Any page error fails the suite.
@@ -717,9 +902,8 @@ is possible from this dataset; WDL is a heuristic, explicitly labelled as such.
 standard start — it measures one opening line per pair, is not an Elo, and leaves the L3/L4
 ordering unverified. Varied starting positions and larger samples are required for credible ratings.
 
-**Product/ops.** Player model is statistical (v1), not neural, and does not learn online; played
-games are White-only (the service rejects `player_color="black"` for new AI games, though PGN
-imports may be Black-perspective reviews); no WebSocket/live sync (REST round-trips only); no PGN
+**Product/ops.** Player model is statistical (v1), not neural, and does not learn online (see §10.1);
+you may play as White or Black (§16.3); no WebSocket/live sync (REST round-trips only); no PGN
 variation browsing (mainline only; variations are stripped on import); internal search has no
 transposition table/opening book; PostgreSQL is configured and migrated but not CI-verified;
 no production deployment hardening (secrets, rate limits, TLS).
@@ -749,6 +933,185 @@ the API layer.
 
 ---
 
-*Last verified against the codebase: server health OK with Stockfish detected; 28 backend tests and
-the browser smoke suite passing; all figures above taken from `experiments/`, `trained_models/`, and
-`dataset/reports/` artifacts.*
+## 22. Quick start, sign-in database, and reference lists
+
+This section merges the former short README into this document, so nothing is lost. Read it first
+if you only need to run the app.
+
+### 22.1 Quick start — how to run the project
+
+The backend and the frontend run together in one command. FastAPI also serves the HTML, CSS, and
+JavaScript from `frontend/`, so there is no second server and no frontend build step.
+
+**Prerequisites:** Python **3.12** (tested), a modern browser, and optionally Stockfish 17.1
+(Windows AVX2 binary) for full Level 10 strength (see §22.1 step 6).
+
+**Step 1 — One-time setup (only the first time).** Windows (Git Bash, PowerShell, or cmd):
+
+```bash
+py -3.12 -m venv .venv
+.venv/Scripts/python.exe -m pip install --upgrade pip
+.venv/Scripts/python.exe -m pip install -r requirements.txt
+.venv/Scripts/python.exe -m backend.seed
+```
+
+On macOS or Linux, use `python3.12 -m venv .venv`, `source .venv/bin/activate`, and
+`pip install -r requirements.txt` instead. In Git Bash you can also `source .venv/Scripts/activate`;
+in cmd/PowerShell use `.venv\Scripts\activate`.
+
+**Step 2 — Configure.**
+
+```bash
+cp .env.example .env
+```
+
+Set a strong `SECRET_KEY` in `.env`. SQLite is the default (`DATABASE_URL=sqlite:///./chess_intelligence.db`).
+For PostgreSQL set, for example:
+
+```bash
+# .env
+DATABASE_URL=postgresql+psycopg://chess:chess@localhost:5432/chess_intelligence
+```
+
+Then apply migrations: `alembic upgrade head`. Development can also auto-create tables at startup;
+PostgreSQL is supported by the SQLAlchemy layer; the tests run on SQLite.
+
+**Step 3 — Start the app (one line).** From the project folder:
+
+```bash
+.venv/Scripts/python.exe -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
+```
+
+Add `--reload` to restart the server automatically after you save a Python file.
+
+**Step 4 — Open in the browser.**
+
+- http://127.0.0.1:8000 — splash page with Sign in, Create account, and Continue as guest, then the dashboard.
+- http://127.0.0.1:8000/docs — interactive API docs (see §14).
+
+The site opens on the splash page (`frontend/splash.html`). The guest button creates a throwaway
+session; sign-in and sign-up keep progress across browsers. You can also open the account panel
+from the sidebar later (§12.1, §15).
+
+**Step 5 — Stop.** Press Ctrl+C in the terminal that runs the server.
+
+The SQLite database file `chess_intelligence.db` is created in the project root on first start, and
+levels and lessons are seeded if they are missing (`python -m backend.seed`, §11.1).
+
+**Step 6 — Optional extras.**
+
+```bash
+pip install -r requirements-torch.txt   # Level 7–8 neural policy (PyTorch)
+pip install -r requirements-dev.txt     # Playwright browser smoke tests
+```
+
+The app runs without PyTorch; Levels 7–8 fall back to search when the neural artifact cannot be loaded.
+
+Stockfish (optional): the application looks for `stockfish/stockfish.exe`. Official binary:
+<https://github.com/official-stockfish/Stockfish/releases/tag/sf_17.1>. Download
+`stockfish-windows-x86-64-avx2.zip`, extract the `.exe`, and place/rename it at that path. The
+engine is invoked only through its UCI interface. Without it, Level 10 falls back to deep
+alpha-beta and the UI reports `Search fallback`.
+
+**What works today (summary).** Chess gameplay with python-chess as the sole authority on legality
+(castling, en passant, promotion, check/checkmate/stalemate, threefold/fivefold repetition,
+fifty/seventy-five-move rules, insufficient material); you choose White or Black; persistent games,
+PGN, undo/redo of complete turns, restart, resumption; click chessboard with legal-move dots,
+captures, check highlighting, promotion picker, captured pieces, move list, evaluation bar; PGN
+export. Ten AI levels (§7), move analysis (§9), personalized player model (§10, §10.1), Learning
+Academy (six categories — attacking, defensive, tactics, openings, endgames, strategy — 12 seeded
+lessons with FEN positions and legal SAN/UCI lines, validated at seed time; exercise board,
+server-side checking, demo step-through, explanations, alternatives, attempt history, skill
+tracking; recommendations from weakest measured skills; counts from database rows, never hard-coded),
+analytics (§14, §15: dashboard, progress, profile, per-game analysis; empty states when there is
+not enough evidence; no fabricated data), ML pipeline (§6), and software patterns (§13). Full detail
+is in §§1–21; this summary does not replace them.
+
+### 22.2 How to watch the database (see the stored data)
+
+By default the app uses one SQLite file: `chess_intelligence.db` in the project root. It is created
+on first start. If you set a different `DATABASE_URL` in `.env`, watch that database instead (see
+PostgreSQL below). The table list is in §12 and the account columns are in §12.1.
+
+**Option 1 — DB Browser for SQLite (easiest, you see tables and rows).**
+
+1. Install **DB Browser for SQLite** from <https://sqlitebrowser.org> (free).
+2. Open the program and click **Open Database**.
+3. Select `chess_intelligence.db` in the project root.
+4. Click the **Browse Data** tab.
+5. Pick a table from the table list (for example `users`, `games`, or `moves`). You see one row per record.
+6. To run your own query, open the **Execute SQL** tab, type the query, and click **Run**.
+
+**Option 2 — Python command line (no installation).** You need one SQL statement per command.
+Run these from the project folder:
+
+```bash
+# List all tables
+.venv/Scripts/python.exe -m sqlite3 chess_intelligence.db "SELECT name FROM sqlite_master WHERE type='table' ORDER BY name;"
+
+# See accounts (never select hashed_password)
+.venv/Scripts/python.exe -m sqlite3 chess_intelligence.db "SELECT id, username, email, is_guest FROM users LIMIT 5;"
+
+# Count games
+.venv/Scripts/python.exe -m sqlite3 chess_intelligence.db "SELECT count(*) FROM games;"
+```
+
+On macOS or Linux, use `python -m sqlite3` instead of `.venv/Scripts/python.exe -m sqlite3`.
+
+**Option 3 — VS Code.** Install the **SQLite** extension (by Alexandr Evdokimov), open
+`chess_intelligence.db` from the Explorer **SQLITE EXPLORER** view, then click a table or run a
+query to see the rows in the editor.
+
+**PostgreSQL (only if you set `DATABASE_URL` to PostgreSQL).** Use **pgAdmin**
+(<https://www.pgadmin.org>) or **DBeaver**, connect to host `localhost`, port `5432`, database
+`chess_intelligence` with the user and password from your `DATABASE_URL`, then open
+**Schemas → public → Tables**. Or in a terminal run
+`psql "postgresql://chess:chess@localhost:5432/chess_intelligence" -c "\dt"` to list tables.
+
+**Safety rules:**
+
+- For viewing only, copy the file first (`cp chess_intelligence.db backup.db`) and open the copy. This stops a lock or a bad edit from the viewer while the server runs.
+- Do not edit, delete, or rename `chess_intelligence.db` while the server runs.
+- Do not print or share `hashed_password`, `SECRET_KEY`, or a login token. They are secrets.
+- To start again with empty data, stop the server, delete `chess_intelligence.db`, then run `python -m backend.seed`.
+
+### 22.3 Security notes
+
+- Secrets belong in `.env`, which is ignored. Never commit it.
+- The development default `SECRET_KEY` must be replaced before any shared deployment.
+- bcrypt hashes passwords; JWT tokens are time-limited (7 days by default).
+- All game, lesson, and analytics queries are scoped to the authenticated user.
+- Guest accounts are convenience sessions, not a production identity system.
+- CORS is limited to the configured local origins.
+
+See §17 for configuration and the known hardening gaps, stated plainly.
+
+### 22.4 Third-party components
+
+- [python-chess](https://python-chess.readthedocs.io/) — rules and UCI adapter.
+- [Stockfish](https://stockfishchess.org/) — optional strong chess engine, GPLv3; binary is not committed.
+- FastAPI, SQLAlchemy, scikit-learn, pandas, NumPy, Alembic, PyJWT, bcrypt.
+
+### 22.5 Glossary (chess position text)
+
+- **FEN** — one text line that stores a full position (pieces, turn, castling rights).
+- **UCI** — a short move text, for example `e2e4` (from square, to square) and `e7e8q` for a promotion.
+- **SAN** — the normal chess notation, for example `Nf3` or `Qxh5+`.
+- **PGN** — the standard text record of a whole game (moves in SAN with headers).
+- **CPL** — centipawn loss: how much score a move lost compared with the best move (100 cp = one pawn).
+- **WDL** — White / Draw / Black win estimate shown in the UI. It is a heuristic estimate (§9), not a calibrated probability.
+
+### 22.6 Documentation map
+
+- [Architecture, UML, ER, sequence and data-flow diagrams](docs/ARCHITECTURE.md)
+- [Development roadmap and phase checklist](docs/ROADMAP.md)
+- [Dataset audit](dataset/reports/DATASET_AUDIT.md)
+- [Experiment A: model comparison](experiments/MODEL_COMPARISON.md)
+- [Experiment B: PyTorch policy](experiments/TORCH_POLICY.md)
+- [Level match benchmark](experiments/LEVEL_BENCHMARK.md)
+
+---
+
+*Last verified against the codebase: server health OK with Stockfish detected when present; 28 backend
+tests collected; database commands in §22.2 checked against the live `chess_intelligence.db`.
+This file (`PROJECT_README.md`) is the only README in the repository.*
